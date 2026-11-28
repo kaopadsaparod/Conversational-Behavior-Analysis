@@ -244,7 +244,7 @@ def run_prepare_and_ingest(skip_prepare: bool = False) -> None:
             session_id=f"sess_{anon_id}",
             shrinkage_k=0.0,
             low_conf_threshold=0.70,
-            asr_device="cpu",
+            asr_device="auto",
             asr_model="small.en",
             use_asr=True,
         )

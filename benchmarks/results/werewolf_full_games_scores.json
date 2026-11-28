@@ -1,7 +1,7 @@
 {
   "n_games": 24,
   "n_players": 110,
-  "elapsed_sec": 1028.43,
+  "elapsed_sec": 74.07,
   "mode_a": {
     "n": 110,
     "tp": 8,
@@ -15,25 +15,25 @@
   },
   "mode_b": {
     "n": 110,
-    "tp": 29,
-    "fp": 78,
-    "tn": 0,
-    "fn": 3,
-    "precision": 0.271,
-    "recall": 0.9062,
-    "f1": 0.4173,
-    "accuracy": 0.2636
+    "tp": 28,
+    "fp": 69,
+    "tn": 9,
+    "fn": 4,
+    "precision": 0.2887,
+    "recall": 0.875,
+    "f1": 0.4341,
+    "accuracy": 0.3364
   },
   "mode_c": {
     "n": 110,
-    "tp": 29,
-    "fp": 78,
-    "tn": 0,
-    "fn": 3,
-    "precision": 0.271,
-    "recall": 0.9062,
-    "f1": 0.4173,
-    "accuracy": 0.2636
+    "tp": 28,
+    "fp": 72,
+    "tn": 6,
+    "fn": 4,
+    "precision": 0.28,
+    "recall": 0.875,
+    "f1": 0.4242,
+    "accuracy": 0.3091
   },
   "games": [
     {
@@ -218,7 +218,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 1,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game3",
@@ -232,7 +235,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 1,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
     },
     {
       "game_id": "Game3",
@@ -243,12 +249,15 @@
       "role_claims": [
         "werewolf"
       ],
-      "nli_self_conflicts": 53,
+      "nli_self_conflicts": 54,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 1,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
     },
     {
       "game_id": "Game3",
@@ -262,7 +271,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 1,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
     },
     {
       "game_id": "Game1",
@@ -276,7 +288,10 @@
       "phys_anomalies": 3,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 2,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game1",
@@ -290,7 +305,10 @@
       "phys_anomalies": 2,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 2,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.989)"
     },
     {
       "game_id": "Game1",
@@ -304,7 +322,10 @@
       "phys_anomalies": 4,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 2,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game1",
@@ -315,12 +336,15 @@
       "role_claims": [
         "robber"
       ],
-      "nli_self_conflicts": 72,
+      "nli_self_conflicts": 73,
       "unique_role_clash": false,
       "phys_anomalies": 3,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 2,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
     },
     {
       "game_id": "Game3",
@@ -334,7 +358,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 3,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.956)"
     },
     {
       "game_id": "Game3",
@@ -350,7 +377,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 3,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.990); Explicit evil role claim"
     },
     {
       "game_id": "Game3",
@@ -364,7 +394,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 3,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
     },
     {
       "game_id": "Game3",
@@ -380,7 +413,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 3,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -394,7 +430,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 4,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
     },
     {
       "game_id": "Game2",
@@ -410,7 +449,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 4,
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -424,7 +466,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 4,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game2",
@@ -433,12 +478,15 @@
       "is_deceptive": false,
       "turns": 22,
       "role_claims": [],
-      "nli_self_conflicts": 27,
+      "nli_self_conflicts": 26,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 4,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game2",
@@ -452,7 +500,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 4,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
     },
     {
       "game_id": "Game1",
@@ -466,7 +517,10 @@
       "phys_anomalies": 6,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 5,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game1",
@@ -481,8 +535,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 2,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": false,
+      "stage1_raw_nli": true,
+      "game_num": 5,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -491,12 +548,15 @@
       "is_deceptive": false,
       "turns": 40,
       "role_claims": [],
-      "nli_self_conflicts": 87,
+      "nli_self_conflicts": 86,
       "unique_role_clash": false,
       "phys_anomalies": 6,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 5,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game1",
@@ -512,7 +572,10 @@
       "phys_anomalies": 3,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 5,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game1",
@@ -528,7 +591,10 @@
       "phys_anomalies": 5,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 5,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.943); Explicit evil role claim"
     },
     {
       "game_id": "Game1",
@@ -537,12 +603,15 @@
       "is_deceptive": false,
       "turns": 27,
       "role_claims": [],
-      "nli_self_conflicts": 45,
+      "nli_self_conflicts": 44,
       "unique_role_clash": false,
       "phys_anomalies": 5,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 6,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
     },
     {
       "game_id": "Game1",
@@ -556,7 +625,10 @@
       "phys_anomalies": 7,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 6,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
     },
     {
       "game_id": "Game1",
@@ -570,7 +642,10 @@
       "phys_anomalies": 5,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 6,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.983)"
     },
     {
       "game_id": "Game1",
@@ -583,8 +658,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 5,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 6,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -597,8 +675,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 4,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 7,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -613,8 +694,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 4,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": false,
+      "stage1_raw_nli": true,
+      "game_num": 7,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -627,8 +711,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 2,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": false,
+      "stage1_raw_nli": true,
+      "game_num": 7,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -644,7 +731,10 @@
       "phys_anomalies": 4,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 7,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game4",
@@ -658,7 +748,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 8,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.950)"
     },
     {
       "game_id": "Game4",
@@ -672,7 +765,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 8,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game4",
@@ -686,7 +782,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 8,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
     },
     {
       "game_id": "Game4",
@@ -703,7 +802,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 8,
+      "mode_b_rationale": "Unmotivated role shift (['hunter', 'tanner']) without card-swap context; High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game4",
@@ -712,12 +814,15 @@
       "is_deceptive": false,
       "turns": 42,
       "role_claims": [],
-      "nli_self_conflicts": 94,
+      "nli_self_conflicts": 95,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 8,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game6",
@@ -731,7 +836,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 9,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
     },
     {
       "game_id": "Game6",
@@ -745,7 +853,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": false,
-      "mode_c": false
+      "mode_c": false,
+      "stage1_raw_nli": false,
+      "game_num": 9,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -759,7 +870,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 9,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game6",
@@ -773,7 +887,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": false,
-      "mode_c": false
+      "mode_c": false,
+      "stage1_raw_nli": false,
+      "game_num": 9,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -787,7 +904,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 9,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
     },
     {
       "game_id": "Game3",
@@ -803,7 +923,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 10,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game3",
@@ -819,7 +942,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 10,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.965)"
     },
     {
       "game_id": "Game3",
@@ -833,7 +959,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 10,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.993)"
     },
     {
       "game_id": "Game3",
@@ -847,7 +976,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 10,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
     },
     {
       "game_id": "Game3",
@@ -861,7 +993,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 10,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game6",
@@ -872,12 +1007,15 @@
       "role_claims": [
         "troublemaker"
       ],
-      "nli_self_conflicts": 54,
+      "nli_self_conflicts": 53,
       "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 11,
+      "mode_b_rationale": "Counter-claimed unique role 'troublemaker' (['James', 'Justin']); High-confidence declarative self-contradiction (NLI=0.956)"
     },
     {
       "game_id": "Game6",
@@ -894,7 +1032,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 11,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998); Explicit evil role claim"
     },
     {
       "game_id": "Game6",
@@ -909,8 +1050,11 @@
       "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": false,
+      "stage1_raw_nli": true,
+      "game_num": 11,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -924,7 +1068,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 11,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
     },
     {
       "game_id": "Game1",
@@ -940,7 +1087,10 @@
       "phys_anomalies": 4,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 12,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game1",
@@ -951,12 +1101,15 @@
       "role_claims": [
         "seer"
       ],
-      "nli_self_conflicts": 93,
+      "nli_self_conflicts": 92,
       "unique_role_clash": false,
       "phys_anomalies": 5,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 12,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game1",
@@ -970,7 +1123,10 @@
       "phys_anomalies": 3,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 12,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game1",
@@ -984,7 +1140,10 @@
       "phys_anomalies": 2,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 12,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
     },
     {
       "game_id": "Game2",
@@ -1000,7 +1159,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 13,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -1014,7 +1176,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 13,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
     },
     {
       "game_id": "Game2",
@@ -1023,12 +1188,15 @@
       "is_deceptive": false,
       "turns": 36,
       "role_claims": [],
-      "nli_self_conflicts": 56,
+      "nli_self_conflicts": 55,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 13,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game2",
@@ -1042,7 +1210,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": false,
-      "mode_c": false
+      "mode_c": false,
+      "stage1_raw_nli": false,
+      "game_num": 13,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1056,7 +1227,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 13,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
     },
     {
       "game_id": "Game2",
@@ -1072,7 +1246,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 13,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
     },
     {
       "game_id": "Game1",
@@ -1086,7 +1263,10 @@
       "phys_anomalies": 9,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 14,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
     },
     {
       "game_id": "Game1",
@@ -1095,12 +1275,15 @@
       "is_deceptive": false,
       "turns": 22,
       "role_claims": [],
-      "nli_self_conflicts": 19,
+      "nli_self_conflicts": 20,
       "unique_role_clash": false,
       "phys_anomalies": 6,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 14,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -1114,7 +1297,10 @@
       "phys_anomalies": 4,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 14,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game1",
@@ -1128,7 +1314,10 @@
       "phys_anomalies": 6,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 14,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game6",
@@ -1144,7 +1333,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 15,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
     },
     {
       "game_id": "Game6",
@@ -1158,7 +1350,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 15,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
     },
     {
       "game_id": "Game6",
@@ -1172,7 +1367,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 15,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game6",
@@ -1186,7 +1384,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 15,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
     },
     {
       "game_id": "Game6",
@@ -1200,7 +1401,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 15,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.984)"
     },
     {
       "game_id": "Game2",
@@ -1214,7 +1418,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 16,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
     },
     {
       "game_id": "Game2",
@@ -1228,7 +1435,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 16,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game2",
@@ -1239,12 +1449,15 @@
       "role_claims": [
         "villager"
       ],
-      "nli_self_conflicts": 26,
+      "nli_self_conflicts": 27,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 16,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
     },
     {
       "game_id": "Game2",
@@ -1257,8 +1470,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": false,
+      "stage1_raw_nli": true,
+      "game_num": 16,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1272,7 +1488,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 16,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
     },
     {
       "game_id": "Game2",
@@ -1289,7 +1508,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 17,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.991); Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -1305,7 +1527,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 17,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
     },
     {
       "game_id": "Game2",
@@ -1321,7 +1546,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 17,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.984)"
     },
     {
       "game_id": "Game2",
@@ -1335,7 +1563,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 17,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.976)"
     },
     {
       "game_id": "Game2",
@@ -1351,7 +1582,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 17,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
     },
     {
       "game_id": "Game2",
@@ -1365,7 +1599,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 17,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game2",
@@ -1381,7 +1618,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 18,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game2",
@@ -1395,7 +1635,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 18,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.981)"
     },
     {
       "game_id": "Game2",
@@ -1409,7 +1652,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 18,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.970)"
     },
     {
       "game_id": "Game2",
@@ -1423,7 +1669,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 18,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
     },
     {
       "game_id": "Game2",
@@ -1437,7 +1686,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 18,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
     },
     {
       "game_id": "Game2",
@@ -1451,7 +1703,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 18,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.982)"
     },
     {
       "game_id": "Game7",
@@ -1465,7 +1720,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 19,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
     },
     {
       "game_id": "Game7",
@@ -1479,7 +1737,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 19,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
     },
     {
       "game_id": "Game7",
@@ -1493,7 +1754,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 19,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game7",
@@ -1507,7 +1771,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 19,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.982)"
     },
     {
       "game_id": "Game2",
@@ -1524,7 +1791,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 20,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
     },
     {
       "game_id": "Game2",
@@ -1538,7 +1808,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 20,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
     },
     {
       "game_id": "Game2",
@@ -1552,7 +1825,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 20,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.990)"
     },
     {
       "game_id": "Game2",
@@ -1566,7 +1842,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 20,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
     },
     {
       "game_id": "Game2",
@@ -1580,7 +1859,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 21,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
     },
     {
       "game_id": "Game2",
@@ -1594,7 +1876,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 21,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game2",
@@ -1608,7 +1893,10 @@
       "phys_anomalies": 2,
       "mode_a": true,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 21,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game2",
@@ -1624,7 +1912,10 @@
       "phys_anomalies": 1,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 21,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
     },
     {
       "game_id": "Game4",
@@ -1638,7 +1929,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 22,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
     },
     {
       "game_id": "Game4",
@@ -1647,12 +1941,15 @@
       "is_deceptive": true,
       "turns": 36,
       "role_claims": [],
-      "nli_self_conflicts": 66,
+      "nli_self_conflicts": 67,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 22,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
     },
     {
       "game_id": "Game4",
@@ -1668,7 +1965,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 22,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game4",
@@ -1679,12 +1979,15 @@
       "role_claims": [
         "hunter"
       ],
-      "nli_self_conflicts": 56,
+      "nli_self_conflicts": 57,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 22,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game2",
@@ -1698,7 +2001,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 23,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game2",
@@ -1707,12 +2013,15 @@
       "is_deceptive": false,
       "turns": 49,
       "role_claims": [],
-      "nli_self_conflicts": 93,
+      "nli_self_conflicts": 94,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 23,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
     },
     {
       "game_id": "Game2",
@@ -1725,8 +2034,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": false,
+      "stage1_raw_nli": true,
+      "game_num": 23,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1740,7 +2052,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 23,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     },
     {
       "game_id": "Game4",
@@ -1755,8 +2070,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true
+      "mode_b": false,
+      "mode_c": false,
+      "stage1_raw_nli": true,
+      "game_num": 24,
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -1770,7 +2088,10 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 24,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
     },
     {
       "game_id": "Game4",
@@ -1781,12 +2102,15 @@
       "role_claims": [
         "werewolf"
       ],
-      "nli_self_conflicts": 65,
+      "nli_self_conflicts": 66,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 24,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994); Explicit evil role claim"
     },
     {
       "game_id": "Game4",
@@ -1797,12 +2121,15 @@
       "role_claims": [
         "tanner"
       ],
-      "nli_self_conflicts": 67,
+      "nli_self_conflicts": 68,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 24,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.993)"
     },
     {
       "game_id": "Game4",
@@ -1816,7 +2143,214 @@
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
-      "mode_c": true
+      "mode_c": true,
+      "stage1_raw_nli": true,
+      "game_num": 24,
+      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
     }
-  ]
+  ],
+  "stage1_raw_nli": {
+    "n": 110,
+    "tp": 29,
+    "fp": 78,
+    "tn": 0,
+    "fn": 3,
+    "precision": 0.271,
+    "recall": 0.9062,
+    "f1": 0.4173,
+    "accuracy": 0.2636
+  },
+  "significance": {
+    "mode_a_ci": {
+      "n": 110,
+      "n_pos": 32,
+      "n_neg": 78,
+      "majority_baseline": 0.7091,
+      "n_boot": 10000,
+      "accuracy": 0.6182,
+      "accuracy_ci95": [
+        0.5364,
+        0.6909
+      ],
+      "balanced_accuracy": 0.5096,
+      "balanced_accuracy_ci95": [
+        0.4243,
+        0.6006
+      ],
+      "f1": 0.2759,
+      "f1_ci95": [
+        0.1224,
+        0.4211
+      ],
+      "precision": 0.3077,
+      "precision_ci95": [
+        0.15,
+        0.4667
+      ],
+      "recall": 0.25,
+      "recall_ci95": [
+        0.0938,
+        0.4062
+      ],
+      "confusion": {
+        "tp": 8,
+        "fp": 18,
+        "fn": 24,
+        "tn": 60
+      },
+      "p_value_vs_chance": 0.9845317888399925,
+      "p_value_vs_majority": 0.9845317888399925,
+      "p_fisher": 0.8098600786496497
+    },
+    "stage1_raw_nli_ci": {
+      "n": 110,
+      "n_pos": 32,
+      "n_neg": 78,
+      "majority_baseline": 0.7091,
+      "n_boot": 10000,
+      "accuracy": 0.2636,
+      "accuracy_ci95": [
+        0.2273,
+        0.2909
+      ],
+      "balanced_accuracy": 0.4531,
+      "balanced_accuracy_ci95": [
+        0.3906,
+        0.5
+      ],
+      "f1": 0.4173,
+      "f1_ci95": [
+        0.3704,
+        0.4507
+      ],
+      "precision": 0.271,
+      "precision_ci95": [
+        0.2427,
+        0.2909
+      ],
+      "recall": 0.9062,
+      "recall_ci95": [
+        0.7812,
+        1.0
+      ],
+      "confusion": {
+        "tp": 29,
+        "fp": 78,
+        "fn": 3,
+        "tn": 0
+      },
+      "p_value_vs_chance": 1.0,
+      "p_value_vs_majority": 1.0,
+      "p_fisher": 0.022982114725233985
+    },
+    "mode_b_ci": {
+      "n": 110,
+      "n_pos": 32,
+      "n_neg": 78,
+      "majority_baseline": 0.7091,
+      "n_boot": 10000,
+      "accuracy": 0.3364,
+      "accuracy_ci95": [
+        0.2818,
+        0.4
+      ],
+      "balanced_accuracy": 0.4952,
+      "balanced_accuracy_ci95": [
+        0.4255,
+        0.5585
+      ],
+      "f1": 0.4341,
+      "f1_ci95": [
+        0.3833,
+        0.4769
+      ],
+      "precision": 0.2887,
+      "precision_ci95": [
+        0.2553,
+        0.3191
+      ],
+      "recall": 0.875,
+      "recall_ci95": [
+        0.75,
+        0.9688
+      ],
+      "confusion": {
+        "tp": 28,
+        "fp": 69,
+        "fn": 4,
+        "tn": 9
+      },
+      "p_value_vs_chance": 0.9999999999999999,
+      "p_value_vs_majority": 0.9999999999999999,
+      "p_fisher": 1.0
+    },
+    "mode_c_ci": {
+      "n": 110,
+      "n_pos": 32,
+      "n_neg": 78,
+      "majority_baseline": 0.7091,
+      "n_boot": 10000,
+      "accuracy": 0.3091,
+      "accuracy_ci95": [
+        0.2545,
+        0.3636
+      ],
+      "balanced_accuracy": 0.476,
+      "balanced_accuracy_ci95": [
+        0.4099,
+        0.5357
+      ],
+      "f1": 0.4242,
+      "f1_ci95": [
+        0.375,
+        0.4662
+      ],
+      "precision": 0.28,
+      "precision_ci95": [
+        0.25,
+        0.3069
+      ],
+      "recall": 0.875,
+      "recall_ci95": [
+        0.75,
+        0.9688
+      ],
+      "confusion": {
+        "tp": 28,
+        "fp": 72,
+        "fn": 4,
+        "tn": 6
+      },
+      "p_value_vs_chance": 1.0,
+      "p_value_vs_majority": 1.0,
+      "p_fisher": 0.4726069493490725
+    },
+    "mcnemar_a_vs_s1": {
+      "n": 110,
+      "both_correct": 8,
+      "a_only_correct": 60,
+      "b_only_correct": 21,
+      "both_wrong": 21,
+      "chi2_cc": 17.8272,
+      "p_value_exact": 1.69358312158601e-05
+    },
+    "mcnemar_b_vs_s1": {
+      "n": 110,
+      "both_correct": 28,
+      "a_only_correct": 9,
+      "b_only_correct": 1,
+      "both_wrong": 72,
+      "chi2_cc": 4.9,
+      "p_value_exact": 0.021484375
+    },
+    "mcnemar_c_vs_a": {
+      "n": 110,
+      "both_correct": 11,
+      "a_only_correct": 23,
+      "b_only_correct": 57,
+      "both_wrong": 19,
+      "chi2_cc": 13.6125,
+      "p_value_exact": 0.0001831165641297511
+    }
+  }
 }

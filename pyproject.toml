@@ -39,6 +39,10 @@ audio = [
     "praat-parselmouth",
     "onnxruntime",
 ]
+cuda = [
+    "nvidia-cublas-cu12; platform_system != 'Darwin'",
+    "nvidia-cudnn-cu12; platform_system != 'Darwin'",
+]
 vision = [
     "mediapipe",
     "opencv-python-headless",

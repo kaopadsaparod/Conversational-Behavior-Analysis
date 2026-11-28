@@ -10,8 +10,11 @@ from __future__ import annotations
 import contextlib
 import logging
 import math
+import multiprocessing
 import os
+import site
 import subprocess
+import sys
 import tempfile
 import threading
 import wave
@@ -29,12 +32,107 @@ WHISPER_INITIAL_PROMPT = "Umm, uh, er, ah, like, you know, I mean, well..."
 
 _WHISPER_MODEL_LOCK = threading.Lock()
 _WHISPER_MODEL_CACHE: Dict[Tuple[str, str, str, Any], Any] = {}
+_CUDA_DLL_LOCK = threading.Lock()
+_WINDOWS_CUDA_DLLS_REGISTERED: bool = False
+_WINDOWS_CUDA_DLL_HANDLES: List[Any] = []
+_CUDA_FALLBACK_WARNED: bool = False
+_CUDA_RUNTIME_FAILED: bool = False
 
 
 def clear_whisper_model_cache() -> None:
     """Clear the module-level faster-whisper model cache."""
+    global _CUDA_FALLBACK_WARNED, _CUDA_RUNTIME_FAILED
     with _WHISPER_MODEL_LOCK:
         _WHISPER_MODEL_CACHE.clear()
+        _CUDA_FALLBACK_WARNED = False
+        _CUDA_RUNTIME_FAILED = False
+
+
+def _evict_whisper_model(model_cls: Any, model_size: str, device: str, compute_type: str) -> None:
+    """Evict a specific cached WhisperModel entry (e.g. after CUDA init/runtime failure)."""
+    cache_key = (model_size, device, compute_type, model_cls)
+    with _WHISPER_MODEL_LOCK:
+        _WHISPER_MODEL_CACHE.pop(cache_key, None)
+
+
+def _register_windows_cuda_dll_dirs() -> None:
+    """Lazily register nvidia/cublas/bin and nvidia/cudnn/bin on Windows if present."""
+    global _WINDOWS_CUDA_DLLS_REGISTERED
+    if os.name != "nt" or not hasattr(os, "add_dll_directory"):
+        return
+    with _CUDA_DLL_LOCK:
+        if _WINDOWS_CUDA_DLLS_REGISTERED:
+            return
+        _WINDOWS_CUDA_DLLS_REGISTERED = True
+
+        candidate_site_roots: List[Path] = []
+        with contextlib.suppress(Exception):
+            for p in site.getsitepackages():
+                candidate_site_roots.append(Path(p))
+        with contextlib.suppress(Exception):
+            usp = site.getusersitepackages()
+            if usp:
+                candidate_site_roots.append(Path(usp))
+        candidate_site_roots.extend([
+            Path(sys.prefix) / "Lib" / "site-packages",
+            Path.cwd() / ".venv" / "Lib" / "site-packages",
+            Path(__file__).resolve().parents[3] / ".venv" / "Lib" / "site-packages",
+        ])
+
+        seen: set[Path] = set()
+        for root in candidate_site_roots:
+            for rel in (Path("nvidia") / "cublas" / "bin", Path("nvidia") / "cudnn" / "bin"):
+                dll_dir = root / rel
+                if dll_dir in seen:
+                    continue
+                seen.add(dll_dir)
+                if dll_dir.is_dir():
+                    with contextlib.suppress(OSError):
+                        handle = os.add_dll_directory(str(dll_dir))
+                        _WINDOWS_CUDA_DLL_HANDLES.append(handle)
+
+
+def resolve_asr_backend(requested_device: str = "auto") -> Tuple[str, str]:
+    """Resolve (device, compute_type) for faster-whisper with CPU-safe fallback.
+
+    - If requested_device == 'cpu', returns ('cpu', 'int8').
+    - If requested_device in ('auto', 'cuda'), checks ctranslate2 CUDA availability
+      and selects the best supported compute type ('float16' -> 'int8_float16' ->
+      'int8' -> 'float32').
+    - Never selects CUDA inside multiprocessing worker pools when 'auto' is used.
+    - If 'auto' sees no CUDA device, cleanly returns ('cpu', 'int8').
+    """
+    req = (requested_device or "auto").strip().lower()
+    if req == "cpu":
+        return ("cpu", "int8")
+
+    if req not in ("auto", "cuda"):
+        return ("cpu", "int8")
+
+    if req == "auto" and (
+        multiprocessing.current_process().name != "MainProcess" or _CUDA_RUNTIME_FAILED
+    ):
+        return ("cpu", "int8")
+
+    _register_windows_cuda_dll_dirs()
+
+    try:
+        import ctranslate2  # type: ignore
+
+        if ctranslate2.get_cuda_device_count() > 0:
+            supported = set(ctranslate2.get_supported_compute_types("cuda"))
+            for candidate in ("float16", "int8_float16", "int8", "float32"):
+                if candidate in supported:
+                    return ("cuda", candidate)
+            if supported:
+                return ("cuda", next(iter(supported)))
+            return ("cuda", "float32")
+    except Exception as exc:
+        logger.debug("CUDA backend probe failed (%s); falling back if auto.", exc)
+
+    if req == "auto":
+        return ("cpu", "int8")
+    return ("cuda", "float16")
 
 
 def _get_whisper_model(model_cls: Any, model_size: str, device: str, compute_type: str) -> Any:
@@ -393,10 +491,21 @@ def decode_media_audio_and_frames(
                 step = max(1, int(round(src_fps / max(video_fps, 1.0))))
                 idx = 0
                 while len(frames) < max_frames:
-                    ok, frame = cap.read()
-                    if not ok:
+                    if not cap.grab():
                         break
                     if idx % step == 0:
+                        ok, frame = cap.retrieve()
+                        if not ok or frame is None:
+                            break
+                        h, w = frame.shape[:2]
+                        max_dim = max(h, w)
+                        if max_dim > 480:
+                            scale = 480.0 / float(max_dim)
+                            frame = cv2.resize(
+                                frame,
+                                (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+                                interpolation=cv2.INTER_AREA,
+                            )
                         frames.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
                     idx += 1
                 cap.release()
@@ -685,7 +794,7 @@ def transcribe_audio(
     audio_pcm: Union[Sequence[float], np.ndarray],
     sample_rate: int = 16000,
     model_size: str = "small.en",
-    device: str = "cpu",
+    device: str = "auto",
     initial_prompt: str = WHISPER_INITIAL_PROMPT,
     hotwords: Optional[str] = None,
 ) -> ASRResult:
@@ -695,13 +804,14 @@ def transcribe_audio(
         audio_pcm: 16kHz mono audio float array.
         sample_rate: Sampling frequency in Hz.
         model_size: Faster-Whisper model checkpoint name.
-        device: Device to run inference ('cpu' or 'cuda').
+        device: Device to run inference ('auto', 'cpu', or 'cuda').
         initial_prompt: Whisper prompt conditioning for fillers and hesitations.
         hotwords: Optional comma/space-separated hotwords for rolling vocabulary biasing.
 
     Returns:
         ASRResult containing transcribed text and word-level timestamps.
     """
+    global _CUDA_FALLBACK_WARNED, _CUDA_RUNTIME_FAILED
     audio_arr = np.asarray(audio_pcm, dtype=np.float32)
     if len(audio_arr) == 0:
         return ASRResult(text="", words=[])
@@ -713,18 +823,20 @@ def transcribe_audio(
         logger.warning("faster_whisper not installed; ASR unavailable.")
         return ASRResult(text="", words=[])
 
-    try:
-        compute_type = "int8" if device == "cpu" else "float16"
-        model = _get_whisper_model(WhisperModel, model_size, device, compute_type)
-        transcribe_kwargs: Dict[str, Any] = {
-            "beam_size": 5,
-            "initial_prompt": initial_prompt,
-            "vad_filter": False,
-            "word_timestamps": True,
-        }
-        if hotwords is not None:
-            transcribe_kwargs["hotwords"] = hotwords
+    requested_device = (device or "auto").strip().lower()
+    resolved_device, compute_type = resolve_asr_backend(requested_device)
 
+    transcribe_kwargs: Dict[str, Any] = {
+        "beam_size": 5,
+        "initial_prompt": initial_prompt,
+        "vad_filter": False,
+        "word_timestamps": True,
+    }
+    if hotwords is not None:
+        transcribe_kwargs["hotwords"] = hotwords
+
+    def _run_whisper(target_device: str, target_compute_type: str) -> ASRResult:
+        model = _get_whisper_model(WhisperModel, model_size, target_device, target_compute_type)
         segments, info = model.transcribe(audio_arr, **transcribe_kwargs)
         clean_parts: List[str] = []
         collected_words: List[WordTimestamp] = []
@@ -767,6 +879,23 @@ def transcribe_audio(
             words=collected_words,
             language=language,
         )
+
+    try:
+        if requested_device == "auto" and resolved_device == "cuda":
+            try:
+                return _run_whisper(resolved_device, compute_type)
+            except (RuntimeError, OSError) as exc:
+                _evict_whisper_model(WhisperModel, model_size, resolved_device, compute_type)
+                with _WHISPER_MODEL_LOCK:
+                    _CUDA_RUNTIME_FAILED = True
+                    if not _CUDA_FALLBACK_WARNED:
+                        _CUDA_FALLBACK_WARNED = True
+                        logger.warning(
+                            "CUDA ASR failed (%s); falling back to ('cpu', 'int8').",
+                            exc,
+                        )
+                return _run_whisper("cpu", "int8")
+        return _run_whisper(resolved_device, compute_type)
     except Exception as exc:
         logger.warning("ASR transcription error: %s", exc)
         return ASRResult(text="", words=[])

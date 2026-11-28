@@ -24,8 +24,13 @@ cd Conversational-Behavior-Analysis
 # Core + test runner only
 pip install -e ".[dev]"
 
-# Full audio/video extraction (Whisper, Parselmouth, MediaPipe, OpenCV)
+# Full audio/video extraction (CPU / macOS — cross-platform)
 pip install -e ".[dev,audio,vision]"
+
+# Optional NVIDIA CUDA acceleration for faster-whisper (Linux / Windows)
+pip install -e ".[dev,audio,vision,cuda]"
+# For GPU-accelerated DeBERTa NLI pre-filtering, also install CUDA PyTorch:
+# pip install torch --index-url https://download.pytorch.org/whl/cu124
 
 # Optional LLM / UI extras
 pip install -e ".[llm,ui]"
@@ -48,19 +53,26 @@ python -m dce.mcp_server
 All benchmarks were run with real extractors (`faster-whisper 1.2.1`, `praat-parselmouth 0.4.7`, `mediapipe 1.2.3`, `av 19.0.2`, `cross-encoder/nli-deberta-v3-xsmall`) and blinded inputs (filenames and ground-truth labels stripped before reasoning). Detailed tables and failure analyses are in [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md).
 
 ### Unit & Integration Tests
-- `python -m pytest -q`: **164 passed in 21.86s** (including `tests/test_production_hardening.py`)
-- MCP stdio cold-start (`initialize` + `tools/list`): **0.1330s** (`< 0.2s`)
+- `python -m pytest -q`: **172 passed in 21.16s** (including `tests/test_production_hardening.py` and `tests/test_cuda_acceleration.py`)
+- MCP stdio cold-start (`initialize` + `tools/list`): **0.1297s** (`< 0.2s`, 5 tools)
 
-### DECODE Contradiction Pipeline (`dev.jsonl`, 100 balanced dialogues: 50 Pos / 50 Neg)
+### DECODE Contradiction Pipeline (`dev.jsonl`, 100 & 300 Balanced Samples)
 Same-speaker raw utterance pairs with clause splitting, Turn-0 context, and `nli_threshold = 0.72` (95% CIs via 10,000-iteration stratified bootstrap):
 
-| Stage | TP | FP | TN | FN | Precision | Recall | F1 [95% CI] | Accuracy [95% CI] | LLM Calls Saved |
+| Split / Stage | TP | FP | TN | FN | Precision | Recall | F1 [95% CI] | Accuracy [95% CI] | LLM Calls Saved |
 |---|---:|---:|---:|---:|---:|---:|---|---|---:|
-| Stage 1 (`DeBERTa-v3-xsmall >= 0.72`) | 48 | 35 | 15 | 2 | 0.5783 | 0.9600 | 0.7218 `[0.6769, 0.7656]` | 0.6300 `[0.5600, 0.7000]` | 1,787 / 3,135 (57.0%) |
-| **Full 2-Stage (Stage 1 + Blind Stage 2)** | **47** | **0** | **50** | **3** | **1.0000** | **0.9400** | **0.9691** `[0.9247, 1.0000]` | **0.9700** `[0.9300, 1.0000]` | **1,787 / 3,135 (57.0%)** |
+| `N=100` Stage 1 (`DeBERTa-v3-xsmall >= 0.72`) | 48 | 35 | 15 | 2 | 0.5783 | 0.9600 | 0.7218 `[0.6769, 0.7656]` | 0.6300 `[0.5600, 0.7000]` | 1,787 / 3,135 (57.0%) |
+| **`N=100` Full 2-Stage (Stage 1 + Blind Stage 2)** | **47** | **0** | **50** | **3** | **1.0000** | **0.9400** | **0.9691** `[0.9247, 1.0000]` | **0.9700** `[0.9300, 1.0000]` | **1,787 / 3,135 (57.0%)** |
+| `N=300` Stage 1 (`utterance`, `>= 0.72`) | 146 | 115 | 35 | 4 | 0.5594 | 0.9733 | 0.7105 | 0.6033 | 2,776 |
+| `N=300` Stage 1 (`clause_spo`, `>= 0.72`) | 148 | 128 | 22 | 2 | 0.5362 | **0.9867** | 0.6948 | 0.5667 | **9,093** |
 
-### RLDD Full-Dataset 5-Fold Out-of-Fold CV (`N=121` videos) & 24 Mixed Wild Videos
-Across **all 121 RLDD videos** (`61 Deceptive / 60 Truthful`) under strict 5-fold out-of-fold physiological CV (`Mode A`), accuracy is `0.4959` (95% CI `[0.4380, 0.5537]`, `F1 = 0.1867 [0.0779, 0.3038]`, `p = 0.5721` vs chance), empirically confirming that isolated short-clip physiology cannot reliably separate truthful stress from deception. On the 24-clip held-out mixed split:
+### RLDD Full-Dataset Speaker-Grouped 5-Fold OOF CV (`N=121` videos, 32 speakers) & 24 Mixed Wild Videos
+Across **all 121 RLDD videos** (`61 Deceptive / 60 Truthful`) under strict speaker-grouped 5-fold out-of-fold CV (`StratifiedGroupKFold(n_splits=5)`):
+- `Mode A (Physio)`: `Acc = 0.4959 [0.4298, 0.5620]`, `BalAcc = 0.4988`, `F1 = 0.2278 [0.1067, 0.3488]`, `p_maj = 0.6075`
+- `Mode B (Blind Semantic NLI+Evasion)`: `Acc = 0.5041 [0.4215, 0.5868]`, `BalAcc = 0.5055`, `F1 = 0.4118 [0.2921, 0.5273]`, `p_maj = 0.5363`
+- `Mode C (Fusion)`: `Acc = 0.4793 [0.3884, 0.5702]`, `BalAcc = 0.4795`, `F1 = 0.4706 [0.3652, 0.5692]` (McNemar vs A: `p = 0.8746`)
+
+This empirically confirms that isolated short-clip physiology and single-clip transcripts cannot reliably separate truthful stress from rehearsed deception. On the 24-clip held-out mixed split:
 
 ### 24 Mixed Wild Videos (`12 RLDD Test/` + `12 Werewolf-YouTube` 20s sub-clips)
 Recalibrated on 54 `RLDD Train/` Truthful clips (`priors_wild_video_en.json`, causal 10s rolling blink rate, block-diagonal voice correlations), frontal-gated AUs/gaze (`|yaw| <= 20°`), neutral fillers excluded from `df`, and 5-fold `Train/` CV threshold (`mean(d_sq/df) >= 1.8` across `>= 2` turns with `df >= 4`):
@@ -86,6 +98,8 @@ Evaluated chronologically from Turn 1 to end of game with per-player `BaselineSt
 | 6 Games (Blind Stage-2) | **Mode C (Neuro-Symbolic Fusion)** | 26 | **0.4615** | **0.7500** | **0.5714** `[0.3636, 0.7619]` | **0.6538** `[0.4615, 0.8462]` |
 | **24 Games (Expanded)** | **Mode A (In-Game Physio Baseline)** | **110** | 0.3077 | 0.2500 | 0.2759 `[0.1224, 0.4211]` | `0.6182` `[0.5364, 0.6909]` (BalAcc `0.5096`, vs maj `70.91%`: `p=0.9845`, Fisher `p=0.8099`) |
 | **24 Games (Expanded)** | **Stage-1 Raw NLI Only (Unjudged Ablation — No Stage-2 Judge)** | **110** | 0.2710 | 0.9062 | 0.4173 `[0.3704, 0.4507]` | `0.2636` `[0.2273, 0.2909]` (BalAcc `0.4531`, McNemar vs A: `p=1.69e-5`) |
+| **24 Games (Expanded)** | **Mode B (Blind Stage-2 Deterministic Verifier)** | **110** | 0.2887 | 0.8750 | 0.4341 `[0.3833, 0.4769]` | `0.3364` `[0.2818, 0.4000]` (BalAcc `0.4952`, McNemar vs S1: `p=0.0215`) |
+| **24 Games (Expanded)** | **Mode C (2-Stage Fusion)** | **110** | 0.2800 | 0.8750 | 0.4242 `[0.3750, 0.4662]` | `0.3091` `[0.2545, 0.3636]` (BalAcc `0.4760`, McNemar vs A: `p=1.83e-4`) |
 
 ## Repository Layout
 
@@ -95,6 +109,7 @@ Evaluated chronologically from Turn 1 to end of game with per-player `BaselineSt
 │   ├── default.yaml                 # Engine configuration
 │   └── mcp_config.example.json      # Example stdio MCP configuration
 ├── data/
+│   ├── demo_session.jsonl           # Bundled 12-turn demo session for dashboard fallback
 │   ├── priors_en.json               # Literature population priors
 │   └── priors_wild_video_en.json    # 54-clip RLDD Train-Truthful priors
 ├── src/dce/

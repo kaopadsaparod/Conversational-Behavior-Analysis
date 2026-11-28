@@ -410,99 +410,178 @@ def evaluate_decode_benchmark(
     use_nli_only = backend == "nli" or (backend == "auto" and ledger_factory is None)
     active_nli = nli_prefilter or NLIPreFilter(use_hf_model=False)
 
-    for sample in samples:
-        ledger = (
-            ledger_factory()
-            if ledger_factory is not None
-            else ClaimsLedger(nli_prefilter=active_nli)
-        )
-        prior_claims: List[ClaimItem] = []
-        recent_turns: List[TurnTranscript] = []
-        predicted_contradiction = False
+    if use_nli_only and extraction_mode in ("utterance", "clause_spo"):
+        # Batch all same-speaker NLI pairs across all dialogues into a single GPU/CPU batch call
+        all_pairs: List[Tuple[str, str]] = []
+        sample_claim_groups: List[List[Tuple[int, int, int]]] = [[] for _ in samples]
 
-        for t_idx, turn in enumerate(sample.turns, start=1):
-            text = turn.get("text", "").strip()
-            if not text:
-                continue
-            speaker = turn.get("speaker", "SPK_0")
-            turn_tx = TurnTranscript(
-                turn_id=t_idx,
-                speaker_id=speaker,
-                text=text,
-                start_ns=(t_idx - 1) * 1_000_000_000,
-                end_ns=t_idx * 1_000_000_000,
-            )
-
-            if extraction_mode == "llm_step_a":
-                turn_claims = ledger.extract_claims(turn_tx, context_turns=recent_turns)
-            elif extraction_mode == "clause_spo":
-                turn_claims = extract_clause_spo_claims(
-                    turn_tx, claim_id_prefix=f"{sample.sample_id}_T{t_idx}"
-                )
-                for c in turn_claims:
-                    ledger.add_claim(c)
-            else:
-                neg = any(w in text.lower().split() for w in ("not", "never", "no", "didn't", "wasn't", "isn't"))
-                c = ClaimItem(
-                    claim_id=f"{sample.sample_id}_C{t_idx}",
+        for s_idx, sample in enumerate(samples):
+            prior_claims = []
+            for t_idx, turn in enumerate(sample.turns, start=1):
+                text = turn.get("text", "").strip()
+                if not text:
+                    continue
+                speaker = turn.get("speaker", "SPK_0")
+                turn_tx = TurnTranscript(
                     turn_id=t_idx,
                     speaker_id=speaker,
-                    raw_subject=speaker,
-                    canonical_entity="dialogue_fact",
-                    predicate="stated",
-                    object_value=text,
-                    polarity=ClaimPolarity.NEGATIVE if neg else ClaimPolarity.AFFIRMATIVE,
+                    text=text,
+                    start_ns=(t_idx - 1) * 1_000_000_000,
+                    end_ns=t_idx * 1_000_000_000,
                 )
-                ledger.add_claim(c)
-                turn_claims = [c]
-
-            recent_turns.append(turn_tx)
-
-            for claim in turn_claims:
-                if prior_claims:
-                    same_speaker_priors = [pc for pc in prior_claims if pc.speaker_id == claim.speaker_id]
-                    if use_nli_only:
-                        hyp = (
-                            active_nli.format_utterance_claim(claim)
-                            if extraction_mode == "utterance"
-                            else _format_spo_claim(claim)
+                if extraction_mode == "clause_spo":
+                    turn_claims = extract_clause_spo_claims(
+                        turn_tx, claim_id_prefix=f"{sample.sample_id}_T{t_idx}"
+                    )
+                else:
+                    neg = any(w in text.lower().split() for w in ("not", "never", "no", "didn't", "wasn't", "isn't"))
+                    turn_claims = [
+                        ClaimItem(
+                            claim_id=f"{sample.sample_id}_C{t_idx}",
+                            turn_id=t_idx,
+                            speaker_id=speaker,
+                            raw_subject=speaker,
+                            canonical_entity="dialogue_fact",
+                            predicate="stated",
+                            object_value=text,
+                            polarity=ClaimPolarity.NEGATIVE if neg else ClaimPolarity.AFFIRMATIVE,
                         )
-                        max_c = 0.0
-                        for pc in same_speaker_priors:
-                            prem = (
-                                active_nli.format_utterance_claim(pc)
+                    ]
+
+                for claim in turn_claims:
+                    if prior_claims:
+                        same_speaker_priors = [pc for pc in prior_claims if pc.speaker_id == claim.speaker_id]
+                        if same_speaker_priors:
+                            hyp = (
+                                active_nli.format_utterance_claim(claim)
                                 if extraction_mode == "utterance"
-                                else _format_spo_claim(pc)
+                                else _format_spo_claim(claim)
                             )
-                            c_score, _ = active_nli.predict_scores(prem, hyp)
-                            if c_score > max_c:
-                                max_c = c_score
-                        if same_speaker_priors and max_c >= nli_threshold:
-                            predicted_contradiction = True
+                            off_start = len(all_pairs)
+                            hyp_clauses = active_nli.split_clauses(hyp)
+                            for pc in same_speaker_priors:
+                                prem = (
+                                    active_nli.format_utterance_claim(pc)
+                                    if extraction_mode == "utterance"
+                                    else _format_spo_claim(pc)
+                                )
+                                for hc in hyp_clauses:
+                                    for pc_c in active_nli.split_clauses(prem):
+                                        all_pairs.append((pc_c, hc))
+                            sample_claim_groups[s_idx].append((off_start, len(all_pairs), len(same_speaker_priors)))
+                    prior_claims.append(claim)
+
+        all_scores = active_nli.predict_scores_batch(all_pairs, batch_size=64) if all_pairs else []
+        for s_idx, sample in enumerate(samples):
+            predicted_contradiction = False
+            for off_start, off_end, n_priors in sample_claim_groups[s_idx]:
+                max_c = max((all_scores[k][0] for k in range(off_start, off_end)), default=0.0)
+                if max_c >= nli_threshold:
+                    predicted_contradiction = True
+                else:
+                    llm_calls_saved += n_priors
+            if predicted_contradiction and sample.is_contradiction:
+                tp += 1
+            elif predicted_contradiction and not sample.is_contradiction:
+                fp += 1
+            elif not predicted_contradiction and sample.is_contradiction:
+                fn += 1
+            else:
+                tn += 1
+    else:
+        for sample in samples:
+            ledger = (
+                ledger_factory()
+                if ledger_factory is not None
+                else ClaimsLedger(nli_prefilter=active_nli)
+            )
+            prior_claims = []
+            recent_turns: List[TurnTranscript] = []
+            predicted_contradiction = False
+
+            for t_idx, turn in enumerate(sample.turns, start=1):
+                text = turn.get("text", "").strip()
+                if not text:
+                    continue
+                speaker = turn.get("speaker", "SPK_0")
+                turn_tx = TurnTranscript(
+                    turn_id=t_idx,
+                    speaker_id=speaker,
+                    text=text,
+                    start_ns=(t_idx - 1) * 1_000_000_000,
+                    end_ns=t_idx * 1_000_000_000,
+                )
+
+                if extraction_mode == "llm_step_a":
+                    turn_claims = ledger.extract_claims(turn_tx, context_turns=recent_turns)
+                elif extraction_mode == "clause_spo":
+                    turn_claims = extract_clause_spo_claims(
+                        turn_tx, claim_id_prefix=f"{sample.sample_id}_T{t_idx}"
+                    )
+                    for c in turn_claims:
+                        ledger.add_claim(c)
+                else:
+                    neg = any(w in text.lower().split() for w in ("not", "never", "no", "didn't", "wasn't", "isn't"))
+                    c = ClaimItem(
+                        claim_id=f"{sample.sample_id}_C{t_idx}",
+                        turn_id=t_idx,
+                        speaker_id=speaker,
+                        raw_subject=speaker,
+                        canonical_entity="dialogue_fact",
+                        predicate="stated",
+                        object_value=text,
+                        polarity=ClaimPolarity.NEGATIVE if neg else ClaimPolarity.AFFIRMATIVE,
+                    )
+                    ledger.add_claim(c)
+                    turn_claims = [c]
+
+                recent_turns.append(turn_tx)
+
+                for claim in turn_claims:
+                    if prior_claims:
+                        same_speaker_priors = [pc for pc in prior_claims if pc.speaker_id == claim.speaker_id]
+                        if use_nli_only:
+                            hyp = (
+                                active_nli.format_utterance_claim(claim)
+                                if extraction_mode == "utterance"
+                                else _format_spo_claim(claim)
+                            )
+                            max_c = 0.0
+                            for pc in same_speaker_priors:
+                                prem = (
+                                    active_nli.format_utterance_claim(pc)
+                                    if extraction_mode == "utterance"
+                                    else _format_spo_claim(pc)
+                                )
+                                c_score, _ = active_nli.predict_scores(prem, hyp)
+                                if c_score > max_c:
+                                    max_c = c_score
+                            if same_speaker_priors and max_c >= nli_threshold:
+                                predicted_contradiction = True
+                            else:
+                                llm_calls_saved += len(same_speaker_priors)
                         else:
-                            llm_calls_saved += len(same_speaker_priors)
-                    else:
-                        res = ledger.verify_consistency(claim, candidate_prior_claims=same_speaker_priors)
-                        if res.response.verdict in (
-                            VerdictStatus.DIRECT_CONTRADICTION,
-                            VerdictStatus.TIMELINE_SHIFT,
-                            VerdictStatus.MODIFIER_EROSION,
-                            VerdictStatus.EVASION,
-                        ):
-                            predicted_contradiction = True
-                prior_claims.append(claim)
+                            res = ledger.verify_consistency(claim, candidate_prior_claims=same_speaker_priors)
+                            if res.response.verdict in (
+                                VerdictStatus.DIRECT_CONTRADICTION,
+                                VerdictStatus.TIMELINE_SHIFT,
+                                VerdictStatus.MODIFIER_EROSION,
+                                VerdictStatus.EVASION,
+                            ):
+                                predicted_contradiction = True
+                    prior_claims.append(claim)
 
-        if not use_nli_only:
-            llm_calls_saved += ledger.stats.get("nli_prefilter_skipped", 0)
+            if not use_nli_only:
+                llm_calls_saved += ledger.stats.get("nli_prefilter_skipped", 0)
 
-        if predicted_contradiction and sample.is_contradiction:
-            tp += 1
-        elif predicted_contradiction and not sample.is_contradiction:
-            fp += 1
-        elif not predicted_contradiction and sample.is_contradiction:
-            fn += 1
-        else:
-            tn += 1
+            if predicted_contradiction and sample.is_contradiction:
+                tp += 1
+            elif predicted_contradiction and not sample.is_contradiction:
+                fp += 1
+            elif not predicted_contradiction and sample.is_contradiction:
+                fn += 1
+            else:
+                tn += 1
 
     precision = tp / max(tp + fp, 1)
     recall = tp / max(tp + fn, 1)

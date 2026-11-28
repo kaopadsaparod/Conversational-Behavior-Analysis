@@ -24,7 +24,7 @@ from dce.clock import ClockMode, MasterClock, PolicyQueue
 from dce.extractors.audio_dsp import extract_prosody, extract_voice_embedding, transcribe_audio
 from dce.extractors.vision_face import extract_vision_frame
 from dce.math_core import compute_mahalanobis, normalized_av_xcorr
-from dce.reasoning.claims_ledger import ClaimsLedger, should_skip_extraction
+from dce.reasoning.claims_ledger import ClaimsLedger, NLIPreFilter, should_skip_extraction
 from dce.reasoning.llm_adapter import LLMAdapter
 from dce.reasoning.templates import generate_physical_explanation
 from dce.recorder import FeatureRecorder
@@ -207,7 +207,16 @@ def reasoning_worker_process(
                 if isinstance(config_dict, dict) and isinstance(config_dict.get("reasoning"), dict)
                 else ReasoningConfig()
             )
-            ledger = ClaimsLedger(llm_adapter=LLMAdapter(), config=reasoning_cfg)
+            worker_nli = (
+                NLIPreFilter(model_name=reasoning_cfg.nli_model_name, device="cpu")
+                if reasoning_cfg.nli_prefilter_enabled
+                else None
+            )
+            ledger = ClaimsLedger(
+                llm_adapter=LLMAdapter(),
+                config=reasoning_cfg,
+                nli_prefilter=worker_nli,
+            )
             claims = ledger.extract_claims(transcript)
             verifications = [ledger.verify_consistency(c) for c in claims]
             top_verdict = verifications[0].response.verdict.value if verifications else None

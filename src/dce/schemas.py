@@ -83,7 +83,7 @@ class QueuesConfig(DCEBaseModel):
 class HardwareConfig(DCEBaseModel):
     """Configuration for compute hardware and model backends."""
 
-    asr_device: str = "cpu"
+    asr_device: str = "auto"
     llm_provider: str = "ollama"
     ollama_model: str = "qwen2.5:7b-instruct-q4_K_M"
     ollama_fallback_model: str = "qwen2.5:3b-instruct-q4_K_M"

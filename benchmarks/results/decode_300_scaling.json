@@ -1,0 +1,45 @@
+{
+  "n_samples": 300,
+  "n_pos": 150,
+  "n_neg": 150,
+  "threshold": 0.72,
+  "heuristic": {
+    "total_samples": 300,
+    "tp": 47,
+    "fp": 36,
+    "fn": 103,
+    "tn": 114,
+    "precision": 0.5662650602409639,
+    "recall": 0.31333333333333335,
+    "f1_score": 0.40343347639484983,
+    "accuracy": 0.5366666666666666,
+    "llm_calls_saved": 8952,
+    "elapsed_sec": 0.2
+  },
+  "utterance": {
+    "total_samples": 300,
+    "tp": 146,
+    "fp": 115,
+    "fn": 4,
+    "tn": 35,
+    "precision": 0.5593869731800766,
+    "recall": 0.9733333333333334,
+    "f1_score": 0.7104622871046227,
+    "accuracy": 0.6033333333333334,
+    "llm_calls_saved": 2776,
+    "elapsed_sec": 8.63
+  },
+  "clause_spo": {
+    "total_samples": 300,
+    "tp": 148,
+    "fp": 128,
+    "fn": 2,
+    "tn": 22,
+    "precision": 0.5362318840579711,
+    "recall": 0.9866666666666667,
+    "f1_score": 0.6948356807511737,
+    "accuracy": 0.5666666666666667,
+    "llm_calls_saved": 9093,
+    "elapsed_sec": 9.85
+  }
+}

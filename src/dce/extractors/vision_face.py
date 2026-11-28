@@ -57,9 +57,10 @@ def ensure_face_landmarker_model(model_path: Optional[Union[str, Path]] = None) 
         return target
 
 
-def _get_image_face_landmarker(mp_module: Any, model_path: Path) -> Any:
+def _get_image_face_landmarker(mp_module: Any, model_path: Path, num_faces: int = 1) -> Any:
     """Return a cached stateless RunningMode.IMAGE FaceLandmarker singleton."""
-    cache_key = (mp_module, str(model_path))
+    eff_faces = max(1, int(num_faces))
+    cache_key = (mp_module, str(model_path), eff_faces)
     with _LANDMARKER_LOCK:
         landmarker = _IMAGE_LANDMARKER_CACHE.get(cache_key)
         if landmarker is None:
@@ -70,7 +71,7 @@ def _get_image_face_landmarker(mp_module: Any, model_path: Path) -> Any:
             options = vision.FaceLandmarkerOptions(
                 base_options=base_options,
                 running_mode=vision.RunningMode.IMAGE,
-                num_faces=1,
+                num_faces=eff_faces,
                 min_face_detection_confidence=0.5,
                 min_face_presence_confidence=0.5,
                 output_face_blendshapes=True,
@@ -555,11 +556,48 @@ def extract_vision_sequence(
 
     model_path = ensure_face_landmarker_model()
     vision = mp.tasks.vision
+
+    # Adaptive Face Probing: when max_faces > 1, probe up to 6 evenly spaced valid frames
+    # using stateless IMAGE mode. If <= 1 face is ever detected, downgrade full VIDEO pass
+    # to num_faces=1 (~3x faster on single-subject clips like courtroom testimony) while
+    # preserving the Dict[str, List[VisionFeatures]] return contract.
+    run_num_faces = eff_max_faces
+    if eff_max_faces > 1:
+        valid_indices = [
+            i
+            for i, rf in enumerate(frames_rgb)
+            if rf is not None and rf.size > 0 and float(np.mean(rf)) >= min_luma
+        ]
+        if valid_indices:
+            if len(valid_indices) <= 6:
+                probe_indices = valid_indices
+            else:
+                sample_pos = np.linspace(0, len(valid_indices) - 1, num=6, dtype=int)
+                probe_indices = [valid_indices[int(p)] for p in sample_pos]
+            probe_landmarker = _get_image_face_landmarker(mp, model_path, num_faces=eff_max_faces)
+            max_probe_faces = 0
+            for p_idx in probe_indices:
+                rf = frames_rgb[p_idx]
+                p_frame = np.stack([rf, rf, rf], axis=-1) if rf.ndim == 2 else rf
+                if p_frame.dtype != np.uint8:
+                    p_frame = np.clip(p_frame, 0, 255).astype(np.uint8)
+                mp_probe = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(p_frame))
+                probe_res = probe_landmarker.detect(mp_probe)
+                n_det = len(getattr(probe_res, "face_landmarks", None) or [])
+                if n_det > max_probe_faces:
+                    max_probe_faces = n_det
+                if max_probe_faces >= 2:
+                    break
+            if max_probe_faces <= 1:
+                run_num_faces = 1
+        else:
+            run_num_faces = 1
+
     base_options = mp.tasks.BaseOptions(model_asset_path=str(model_path))
     options = vision.FaceLandmarkerOptions(
         base_options=base_options,
         running_mode=vision.RunningMode.VIDEO,
-        num_faces=eff_max_faces,
+        num_faces=run_num_faces,
         min_face_detection_confidence=0.5,
         min_face_presence_confidence=0.5,
         output_face_blendshapes=True,
@@ -570,7 +608,7 @@ def extract_vision_sequence(
     step_ms = max(1, int(round(1000.0 / eff_fps)))
     win_frames = max(1, int(round(10.0 * eff_fps)))
 
-    if eff_max_faces == 1:
+    if run_num_faces == 1:
         out_features: List[VisionFeatures] = []
         valid_flags: List[bool] = []
         blink_onsets: List[int] = []
@@ -646,7 +684,11 @@ def extract_vision_sequence(
                         vf = vf.model_copy(update={"blink_rate_per_min": float(win_blinks) / (win_valid_sec / 60.0)})
                 out_features.append(vf)
 
-        return out_features
+        if eff_max_faces == 1:
+            return out_features
+        return {
+            "face_0": [v.model_copy(update={"face_id_hint": "face_0"}) for v in out_features]
+        }
 
     # Multi-face tracking grouped by horizontal spatial center (up to eff_max_faces)
     n_frames = len(frames_rgb)

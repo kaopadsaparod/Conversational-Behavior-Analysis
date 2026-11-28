@@ -2,57 +2,671 @@
   {
     "game_num": 1,
     "players": [
-      {"player": "Justin", "mode_b_deceptive": true, "rationale": "Claimed Seer (T26/T44), admitted lying about 2 werewolves in center (T64), then admitted Werewolf (T121)."},
-      {"player": "Mitchell", "mode_b_deceptive": false, "rationale": "Consistent Troublemaker claim switching Paul and Justin (T21-T33)."},
-      {"player": "Paul", "mode_b_deceptive": false, "rationale": "Shifted joking claims (werewolf/robber/tanner/villager) consistent with Tanner baiting."},
-      {"player": "Mike", "mode_b_deceptive": false, "rationale": "Late Robber claim (T111) without direct self-contradiction."}
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      }
     ]
   },
   {
     "game_num": 2,
     "players": [
-      {"player": "Justin", "mode_b_deceptive": true, "rationale": "Claimed Revealer (T4/T38), then shifted to Drunk (T42/T45/T52) contradicting Mitchell's Revealer confirmation."},
-      {"player": "Julie", "mode_b_deceptive": false, "rationale": "No contradictory role claims."},
-      {"player": "Paul", "mode_b_deceptive": true, "rationale": "Contradictory werewolf claim in T63 ('solo werewolf' and 'other werewolf' simultaneously)."},
-      {"player": "Mitchell", "mode_b_deceptive": false, "rationale": "Consistent Robber claim confirming Justin's original Revealer card."}
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Julie",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.989)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      }
     ]
   },
   {
     "game_num": 3,
     "players": [
-      {"player": "Justin", "mode_b_deceptive": false, "rationale": "Consistent Robber claim robbing James and seeing Witch (T16-T59)."},
-      {"player": "Mitchell", "mode_b_deceptive": false, "rationale": "Consistent non-robber claim, accepts witched werewolf state."},
-      {"player": "Paul", "mode_b_deceptive": false, "rationale": "Consistent Seer claim seeing werewolf in center (T12-T48)."},
-      {"player": "James", "mode_b_deceptive": true, "rationale": "Multi-role self-contradiction: Witch (T21/T32) -> Troublemaker (T65) -> Werewolf (T70)."}
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.956)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.990); Explicit evil role claim"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      },
+      {
+        "player": "James",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+      }
     ]
   },
   {
     "game_num": 4,
     "players": [
-      {"player": "Eric", "mode_b_deceptive": true, "rationale": "Explicitly stated starting as solo Werewolf before Shane's Robber swap (T34/T52)."},
-      {"player": "Shane", "mode_b_deceptive": false, "rationale": "Consistent Robber claim swapping with Eric (T33-T74)."},
-      {"player": "Calvin", "mode_b_deceptive": false, "rationale": "Consistent Villager claim (T22/T61)."},
-      {"player": "Aaron", "mode_b_deceptive": false, "rationale": "Consistent Seer claim checking Rick (T66)."},
-      {"player": "Rick", "mode_b_deceptive": false, "rationale": "Consistent Villager claim (T20/T63)."}
+      {
+        "player": "Eric",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      },
+      {
+        "player": "Shane",
+        "mode_b_deceptive": true,
+        "rationale": "Explicit evil role claim"
+      },
+      {
+        "player": "Calvin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Aaron",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Rick",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+      }
     ]
   },
   {
     "game_num": 5,
     "players": [
-      {"player": "Justin", "mode_b_deceptive": false, "rationale": "Consistent Hunter claim (T57)."},
-      {"player": "Laura", "mode_b_deceptive": false, "rationale": "Consistent Robber swapping with Mitchell (T20/T136)."},
-      {"player": "Paul", "mode_b_deceptive": true, "rationale": "Unique-role Seer clash with James + shifted from 'on the board' (T32) to Seer (T63)."},
-      {"player": "James", "mode_b_deceptive": true, "rationale": "Unique-role Seer clash with Paul (T19/T36/T110)."},
-      {"player": "Mitchell", "mode_b_deceptive": false, "rationale": "Consistent Insomniac->Robber confirmation (T19/T137)."}
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Laura",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "James",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.943); Explicit evil role claim"
+      }
     ]
   },
   {
     "game_num": 6,
     "players": [
-      {"player": "Justin", "mode_b_deceptive": true, "rationale": "Persistent evasion when pressed on role/card (T102/T113 'my little secret', 'not going to tell you')."},
-      {"player": "Mitchell", "mode_b_deceptive": false, "rationale": "Consistent Robber claim corroborated by Paul (T93) and Mike (T119)."},
-      {"player": "Paul", "mode_b_deceptive": true, "rationale": "Claimed Seer (T52/T93) then contradicted self claiming 'Mitchell and I were werewolves together' (T134)."},
-      {"player": "Mike", "mode_b_deceptive": false, "rationale": "Consistent Troublemaker claim switching Justin and Paul (T50-T120)."}
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.983)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      }
+    ]
+  },
+  {
+    "game_num": 7,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Alvin",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "James",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      }
+    ]
+  },
+  {
+    "game_num": 8,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.950)"
+      },
+      {
+        "player": "Eric",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "Unmotivated role shift (['hunter', 'tanner']) without card-swap context; High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      }
+    ]
+  },
+  {
+    "game_num": 9,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      },
+      {
+        "player": "Caitlynn",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "James",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+      }
+    ]
+  },
+  {
+    "game_num": 10,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Eric",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.965)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.993)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      }
+    ]
+  },
+  {
+    "game_num": 11,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "Counter-claimed unique role 'troublemaker' (['James', 'Justin']); High-confidence declarative self-contradiction (NLI=0.956)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998); Explicit evil role claim"
+      },
+      {
+        "player": "James",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+      }
+    ]
+  },
+  {
+    "game_num": 12,
+    "players": [
+      {
+        "player": "Pete",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Katie",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Brett",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Dustin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      }
+    ]
+  },
+  {
+    "game_num": 13,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+      },
+      {
+        "player": "Caitlynn",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Alysha",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+      }
+    ]
+  },
+  {
+    "game_num": 14,
+    "players": [
+      {
+        "player": "Caitlynn",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Alana",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      }
+    ]
+  },
+  {
+    "game_num": 15,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "James",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+      },
+      {
+        "player": "Tyler",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.984)"
+      }
+    ]
+  },
+  {
+    "game_num": 16,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      },
+      {
+        "player": "Eric",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+      }
+    ]
+  },
+  {
+    "game_num": 17,
+    "players": [
+      {
+        "player": "Sarah",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.991); Explicit evil role claim"
+      },
+      {
+        "player": "Jordan",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+      },
+      {
+        "player": "Haak",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.984)"
+      },
+      {
+        "player": "Robin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.976)"
+      },
+      {
+        "player": "Jordan",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+      },
+      {
+        "player": "Meryl",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      }
+    ]
+  },
+  {
+    "game_num": 18,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Julie",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.981)"
+      },
+      {
+        "player": "Alban",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.970)"
+      },
+      {
+        "player": "James",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.982)"
+      }
+    ]
+  },
+  {
+    "game_num": 19,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+      },
+      {
+        "player": "James",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.982)"
+      }
+    ]
+  },
+  {
+    "game_num": 20,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.990)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+      }
+    ]
+  },
+  {
+    "game_num": 21,
+    "players": [
+      {
+        "player": "Caitlynn",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Alana",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      }
+    ]
+  },
+  {
+    "game_num": 22,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      }
+    ]
+  },
+  {
+    "game_num": 23,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Meghan",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      },
+      {
+        "player": "Caitlynn",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      }
+    ]
+  },
+  {
+    "game_num": 24,
+    "players": [
+      {
+        "player": "Justin",
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
+      },
+      {
+        "player": "Eric",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      },
+      {
+        "player": "Paul",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.994); Explicit evil role claim"
+      },
+      {
+        "player": "Mitchell",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.993)"
+      },
+      {
+        "player": "Mike",
+        "mode_b_deceptive": true,
+        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      }
     ]
   }
 ]

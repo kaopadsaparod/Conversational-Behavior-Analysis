@@ -7,9 +7,11 @@ Step B consistency verification with reference validation, and idempotent speake
 
 from __future__ import annotations
 
+import contextlib
 import logging
+import multiprocessing
 import re
-from typing import Callable, Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from dce.reasoning.llm_adapter import LLMAdapter
 from dce.schemas import (
@@ -274,16 +276,34 @@ class NLIPreFilter:
         model_name: str = "cross-encoder/nli-deberta-v3-xsmall",
         scorer_fn: Optional[Callable[[str, str], float]] = None,
         use_hf_model: bool = True,
+        device: str = "auto",
     ) -> None:
         self.model_name = model_name
         self._scorer_fn = scorer_fn
         self._use_hf_model = use_hf_model
+        self._requested_device: str = (device or "auto").strip().lower()
         self._tokenizer: object = None
         self._model: object = None
         self._hf_load_attempted: bool = False
         self._contradiction_idx: int = 0
         self._entailment_idx: int = 1
         self._device: str = "cpu"
+        self._use_bf16: bool = False
+
+    def _resolve_device(self, torch_mod: object) -> str:
+        """Resolve runtime device ('auto' -> 'cuda' in main process if available, else 'cpu')."""
+        req = self._requested_device
+        if req == "cpu":
+            return "cpu"
+        cuda_avail = bool(getattr(torch_mod, "cuda", None) and torch_mod.cuda.is_available())
+        if req == "cuda":
+            return "cuda" if cuda_avail else "cpu"
+        if req == "auto":
+            in_worker = multiprocessing.current_process().name != "MainProcess"
+            if not in_worker and cuda_avail:
+                return "cuda"
+            return "cpu"
+        return "cpu"
 
     @staticmethod
     def format_utterance_claim(claim: ClaimItem) -> str:
@@ -344,9 +364,15 @@ class NLIPreFilter:
             return False
         self._hf_load_attempted = True
         try:
-            import torch  # noqa: F401
+            import torch
             from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
+            self._device = self._resolve_device(torch)
+            self._use_bf16 = bool(
+                self._device.startswith("cuda")
+                and torch.cuda.is_available()
+                and torch.cuda.is_bf16_supported()
+            )
             self._tokenizer = AutoTokenizer.from_pretrained(self.model_name)
             self._model = AutoModelForSequenceClassification.from_pretrained(self.model_name)
             self._model.to(self._device)
@@ -383,28 +409,97 @@ class NLIPreFilter:
         clauses = [p.strip() for p in parts if len(p.strip()) >= 3]
         return clauses if clauses else [cleaned]
 
-    def _predict_single_hf(self, premise: str, hypothesis: str) -> Tuple[float, Optional[float]]:
-        """Run HF cross-encoder on a single (premise, hypothesis) pair."""
+    def predict_scores_batch(
+        self,
+        pairs: Sequence[Tuple[str, str]],
+        batch_size: int = 64,
+    ) -> List[Tuple[float, Optional[float]]]:
+        """Batch-score (premise, hypothesis) pairs with bf16-safe CUDA autocast and OOM fallback."""
+        if not pairs:
+            return []
+
+        if self._scorer_fn is not None:
+            return [
+                (max(0.0, min(1.0, float(self._scorer_fn(p, h)))), None)
+                for p, h in pairs
+            ]
+
+        if not self._ensure_hf_model():
+            return [
+                (self._heuristic_contradiction_score(p, h), None)
+                for p, h in pairs
+            ]
+
         import torch
 
-        inputs = self._tokenizer(
-            premise,
-            hypothesis,
-            return_tensors="pt",
-            truncation=True,
-            max_length=256,
-        )
-        inputs = {k: v.to(self._device) for k, v in inputs.items()}
-        with torch.no_grad():
-            logits = self._model(**inputs).logits
-            probs = torch.softmax(logits, dim=-1).squeeze(0)
-            c_prob = float(probs[self._contradiction_idx].item())
-            e_prob = (
-                float(probs[self._entailment_idx].item())
-                if self._entailment_idx < len(probs)
-                else None
-            )
-            return c_prob, e_prob
+        results: List[Tuple[float, Optional[float]]] = []
+        cur_bs = max(1, int(batch_size))
+        idx = 0
+        total = len(pairs)
+
+        while idx < total:
+            chunk = pairs[idx : idx + cur_bs]
+            p_list = [p for p, _ in chunk]
+            h_list = [h for _, h in chunk]
+            try:
+                inputs = self._tokenizer(
+                    p_list,
+                    h_list,
+                    return_tensors="pt",
+                    padding=True,
+                    truncation=True,
+                    max_length=256,
+                )
+                inputs = {k: v.to(self._device) for k, v in inputs.items()}
+                use_bf16_now = bool(self._use_bf16 and self._device.startswith("cuda"))
+                with torch.inference_mode():
+                    if use_bf16_now:
+                        with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                            logits = self._model(**inputs).logits
+                    else:
+                        logits = self._model(**inputs).logits
+                    probs = torch.softmax(logits.float(), dim=-1)
+
+                has_ent = self._entailment_idx < probs.shape[-1]
+                for row_i in range(probs.shape[0]):
+                    c_prob = float(probs[row_i, self._contradiction_idx].item())
+                    e_prob = (
+                        float(probs[row_i, self._entailment_idx].item())
+                        if has_ent
+                        else None
+                    )
+                    results.append((c_prob, e_prob))
+                idx += len(chunk)
+            except RuntimeError as exc:
+                is_oom = "out of memory" in str(exc).lower()
+                if is_oom and self._device.startswith("cuda"):
+                    with contextlib.suppress(Exception):
+                        torch.cuda.empty_cache()
+                    effective_bs = min(cur_bs, len(chunk))
+                    if effective_bs > 1:
+                        cur_bs = max(1, effective_bs // 2)
+                        logger.warning("CUDA OOM during NLI batch; retrying with batch_size=%d.", cur_bs)
+                        continue
+                    logger.warning("CUDA OOM at batch_size=1; falling back to CPU for NLI.")
+                    self._model.to("cpu")
+                    self._device = "cpu"
+                    self._use_bf16 = False
+                    continue
+                logger.warning("NLI batch inference failed (%s); falling back to heuristic.", exc)
+                results.extend(
+                    (self._heuristic_contradiction_score(p, h), None)
+                    for p, h in pairs[idx:]
+                )
+                break
+            except Exception as exc:
+                logger.warning("NLI batch inference failed (%s); falling back to heuristic.", exc)
+                results.extend(
+                    (self._heuristic_contradiction_score(p, h), None)
+                    for p, h in pairs[idx:]
+                )
+                break
+
+        return results
 
     def predict_scores(self, premise: str, hypothesis: str) -> Tuple[float, Optional[float]]:
         """Return (contradiction_prob, entailment_prob_or_none) for (premise, hypothesis).
@@ -419,46 +514,10 @@ class NLIPreFilter:
         p_clauses = self.split_clauses(premise) or [premise]
         h_clauses = self.split_clauses(hypothesis) or [hypothesis]
         pairs = [(pc, hc) for pc in p_clauses for hc in h_clauses][:25]
-
-        if self._ensure_hf_model():
-            try:
-                if len(pairs) == 1:
-                    return self._predict_single_hf(pairs[0][0], pairs[0][1])
-
-                import torch
-
-                p_list = [p for p, _ in pairs]
-                h_list = [h for _, h in pairs]
-                inputs = self._tokenizer(
-                    p_list,
-                    h_list,
-                    return_tensors="pt",
-                    padding=True,
-                    truncation=True,
-                    max_length=256,
-                )
-                inputs = {k: v.to(self._device) for k, v in inputs.items()}
-                with torch.no_grad():
-                    logits = self._model(**inputs).logits
-                    probs = torch.softmax(logits, dim=-1)
-                    c_probs = probs[:, self._contradiction_idx]
-                    best_idx = int(torch.argmax(c_probs).item())
-                    c_prob = float(c_probs[best_idx].item())
-                    e_prob = (
-                        float(probs[best_idx, self._entailment_idx].item())
-                        if self._entailment_idx < probs.shape[-1]
-                        else None
-                    )
-                    return c_prob, e_prob
-            except Exception as exc:
-                logger.warning("NLI inference failed (%s); falling back to heuristic.", exc)
-
-        best_c = 0.0
-        for pc, hc in pairs:
-            c_val = self._heuristic_contradiction_score(pc, hc)
-            if c_val > best_c:
-                best_c = c_val
-        return best_c, None
+        batch_scores = self.predict_scores_batch(pairs)
+        if not batch_scores:
+            return 0.0, None
+        return max(batch_scores, key=lambda item: item[0])
 
     def predict_contradiction_score(self, premise: str, hypothesis: str) -> float:
         """Predict contradiction probability in [0.0, 1.0] for (premise, hypothesis)."""
@@ -478,13 +537,17 @@ class NLIPreFilter:
             return []
         hypothesis = self.format_utterance_claim(current_claim)
         curr_has_time = bool(current_claim.time_ref_raw or current_claim.time_ref_normalized)
+        filtered_cands = [
+            cand for cand in candidates
+            if not (same_speaker_only and cand.speaker_id != current_claim.speaker_id)
+        ]
+        if not filtered_cands:
+            return []
+        pairs = [(self.format_utterance_claim(cand), hypothesis) for cand in filtered_cands]
+        batch_scores = self.predict_scores_batch(pairs)
         scored: List[Tuple[float, ClaimItem]] = []
-        for cand in candidates:
-            if same_speaker_only and cand.speaker_id != current_claim.speaker_id:
-                continue
+        for cand, (c_score, e_score) in zip(filtered_cands, batch_scores):
             cand_has_time = bool(cand.time_ref_raw or cand.time_ref_normalized)
-            premise = self.format_utterance_claim(cand)
-            c_score, e_score = self.predict_scores(premise, hypothesis)
             # Never drop temporal pairs prematurely (NLI often scores indirect TIMELINE_SHIFT as neutral)
             if curr_has_time or cand_has_time:
                 scored.append((max(c_score, threshold), cand))

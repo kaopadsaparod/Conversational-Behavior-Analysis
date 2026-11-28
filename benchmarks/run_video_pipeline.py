@@ -98,7 +98,7 @@ def run_ingest() -> None:
             session_id=anon_id,
             shrinkage_k=0.0,
             low_conf_threshold=0.70,
-            asr_device="cpu",
+            asr_device="auto",
             asr_model="small.en",
             use_asr=True,
         )

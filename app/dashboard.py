@@ -312,13 +312,22 @@ def render_dashboard(replay_file: Optional[str] = None) -> None:
     )
 
     st.sidebar.header("Controls & Session Replay")
-    file_path = st.sidebar.text_input("JSONL Replay File", value=replay_file or "data/session.jsonl")
+    default_replay = (
+        "data/session.jsonl"
+        if Path("data/session.jsonl").is_file()
+        else "data/demo_session.jsonl"
+    )
+    file_path = st.sidebar.text_input("JSONL Replay File", value=replay_file or default_replay)
     session_wav_path = st.sidebar.text_input(
         "Optional Full-Session WAV (fallback for timestamp slicing)",
         value="",
     )
 
     records = load_replay_records(file_path)
+    if not records and file_path == "data/session.jsonl" and Path("data/demo_session.jsonl").is_file():
+        records = load_replay_records("data/demo_session.jsonl")
+        if records:
+            st.caption("Showing bundled demo session (`data/demo_session.jsonl`).")
     if not records:
         st.info(
             f"No replay records found at `{file_path}`. Run a pipeline session or provide a valid JSONL path."

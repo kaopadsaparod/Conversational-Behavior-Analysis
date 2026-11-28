@@ -133,9 +133,9 @@ MCP_TOOLS: List[Dict[str, Any]] = [
                 },
                 "asr_device": {
                     "type": "string",
-                    "default": "cpu",
-                    "enum": ["cpu", "cuda"],
-                    "description": "Device for faster-whisper ASR inference.",
+                    "default": "auto",
+                    "enum": ["auto", "cpu", "cuda"],
+                    "description": "Device for faster-whisper ASR inference ('auto' picks CUDA if available with CPU int8 fallback).",
                 },
                 "asr_model": {
                     "type": "string",
@@ -662,7 +662,7 @@ class DCESessionStore:
         session_id: Optional[str] = None,
         shrinkage_k: float = 0.0,
         low_conf_threshold: float = 0.70,
-        asr_device: str = "cpu",
+        asr_device: str = "auto",
         asr_model: str = "small.en",
         use_asr: bool = True,
         transcript_override: Optional[List[Dict[str, Any]]] = None,
@@ -751,7 +751,7 @@ class DCESessionStore:
         session_id: Optional[str] = None,
         shrinkage_k: float = 0.0,
         low_conf_threshold: float = 0.70,
-        asr_device: str = "cpu",
+        asr_device: str = "auto",
         asr_model: str = "small.en",
         use_asr: bool = True,
         transcript_override: Optional[List[Dict[str, Any]]] = None,
@@ -944,13 +944,84 @@ class DCESessionStore:
                     }
                 )
         else:
-            raw_segs = _segment_audio_energy(audio, sample_rate=sr)
+            raw_segs: List[Tuple[int, int, bool]] = []
+            seg_asr_cache: Dict[Tuple[int, int], Tuple[str, List[WordTimestamp]]] = {}
+            if use_asr and len(audio) > 0:
+                full_asr = transcribe_audio(
+                    audio,
+                    sample_rate=sr,
+                    model_size=asr_model,
+                    device=asr_device,
+                )
+                if full_asr.words:
+                    # Segment directly from WordTimestamps (silence >= 600 ms or max turn 25.0s)
+                    # to avoid padding N short chunks to 30s each in Whisper.
+                    w_list = list(full_asr.words)
+                    grp_start_idx = 0
+                    for wi in range(1, len(w_list)):
+                        gap_s = float(w_list[wi].start) - float(w_list[wi - 1].end)
+                        span_s = float(w_list[wi - 1].end) - float(w_list[grp_start_idx].start)
+                        if gap_s >= 0.60 or span_s >= 25.0:
+                            forced = gap_s < 0.60 and span_s >= 25.0
+                            seg_w = w_list[grp_start_idx:wi]
+                            s_i = max(0, min(len(audio), int(round(max(0.0, float(seg_w[0].start) - 0.05) * sr))))
+                            e_i = max(s_i + 1, min(len(audio), int(round((float(seg_w[-1].end) + 0.05) * sr))))
+                            rel_t0 = s_i / float(sr)
+                            rel_words = [
+                                WordTimestamp(
+                                    word=w.word,
+                                    start=max(0.0, float(w.start) - rel_t0),
+                                    end=max(0.0, float(w.end) - rel_t0),
+                                    probability=w.probability,
+                                )
+                                for w in seg_w
+                            ]
+                            raw_segs.append((s_i, e_i, forced))
+                            seg_asr_cache[(s_i, e_i)] = (
+                                " ".join(w.word.strip() for w in rel_words).strip(),
+                                rel_words,
+                            )
+                            grp_start_idx = wi
+                    seg_w = w_list[grp_start_idx:]
+                    if seg_w:
+                        s_i = max(0, min(len(audio), int(round(max(0.0, float(seg_w[0].start) - 0.05) * sr))))
+                        e_i = max(s_i + 1, min(len(audio), int(round((float(seg_w[-1].end) + 0.05) * sr))))
+                        rel_t0 = s_i / float(sr)
+                        rel_words = [
+                            WordTimestamp(
+                                word=w.word,
+                                start=max(0.0, float(w.start) - rel_t0),
+                                end=max(0.0, float(w.end) - rel_t0),
+                                probability=w.probability,
+                            )
+                            for w in seg_w
+                        ]
+                        raw_segs.append((s_i, e_i, False))
+                        seg_asr_cache[(s_i, e_i)] = (
+                            " ".join(w.word.strip() for w in rel_words).strip(),
+                            rel_words,
+                        )
+                elif full_asr.text.strip():
+                    energy_segs = _segment_audio_energy(audio, sample_rate=sr)
+                    if energy_segs:
+                        raw_segs = energy_segs
+                        s0, e0, _ = raw_segs[0]
+                        seg_asr_cache[(s0, e0)] = (full_asr.text.strip(), [])
+                    else:
+                        raw_segs = [(0, len(audio), False)]
+                        seg_asr_cache[(0, len(audio))] = (full_asr.text.strip(), [])
+
             if not raw_segs:
-                raw_segs = [(0, len(audio), False)]
+                raw_segs = _segment_audio_energy(audio, sample_rate=sr)
+                if not raw_segs:
+                    raw_segs = [(0, len(audio), False)]
+
             pre_specs: List[Dict[str, Any]] = []
             for s_idx, e_idx, f_split in raw_segs:
                 seg_audio = audio[s_idx:e_idx].copy() if e_idx > s_idx else np.zeros(0, dtype=np.float32)
-                if use_asr and len(seg_audio) > 0:
+                if (s_idx, e_idx) in seg_asr_cache:
+                    seg_text, seg_words = seg_asr_cache[(s_idx, e_idx)]
+                elif use_asr and len(seg_audio) > 0:
                     asr_res = transcribe_audio(
                         seg_audio,
                         sample_rate=sr,
@@ -1046,15 +1117,18 @@ class DCESessionStore:
                         }
                     )
 
-            # Lightweight Q&A / Pitch Speaker Diarization
+            # Lightweight Q&A / Pitch Speaker Diarization (cache ProsodyFeatures for main loop)
             turn_f0s: List[Optional[float]] = []
+            turn_pros_cache: List[Optional[Any]] = []
             for ps in pre_specs:
                 sub_a = audio[ps["start_sample"] : ps["end_sample"]]
                 if len(sub_a) >= int(0.3 * sr):
                     p_quick = extract_prosody(sub_a, sample_rate=sr, config=prosody_cfg)
                     turn_f0s.append(p_quick.f0_median_hz)
+                    turn_pros_cache.append(p_quick)
                 else:
                     turn_f0s.append(None)
+                    turn_pros_cache.append(None)
 
             # Determine witness reference pitch from non-question turns (or all turns)
             ans_f0s = [
@@ -1108,6 +1182,7 @@ class DCESessionStore:
                         "override": None,
                         "pre_text": t_txt,
                         "pre_words": ps["pre_words"],
+                        "pre_prosody": turn_pros_cache[idx],
                     }
                 )
 
@@ -1179,15 +1254,19 @@ class DCESessionStore:
                 else _is_incomplete_sentence(raw_text, spec["forced_split"])
             )
 
-            # Extract acoustic prosody + spectral features (locked in backend)
+            # Extract acoustic prosody + spectral features (reuse cached pre_prosody when available)
             word_count = len(re.findall(r"[a-zA-Z0-9']+", raw_text))
-            prosody_feats = extract_prosody(
-                turn_audio,
-                sample_rate=sr,
-                config=prosody_cfg,
-            )
-            egemaps = extract_egemaps_spectral_features(turn_audio, sample_rate=sr)
+            cached_prosody = spec.get("pre_prosody")
+            if cached_prosody is not None:
+                prosody_feats = cached_prosody
+            else:
+                prosody_feats = extract_prosody(
+                    turn_audio,
+                    sample_rate=sr,
+                    config=prosody_cfg,
+                )
             if prosody_feats.acoustic_snr_db is None:
+                egemaps = extract_egemaps_spectral_features(turn_audio, sample_rate=sr)
                 prosody_feats.acoustic_snr_db = egemaps.get("acoustic_snr_db")
 
             # Compute pre-word hesitation pauses (> 400 ms) from WordTimestamp gaps
