@@ -124,7 +124,7 @@ Evaluated chronologically from Turn 1 to end of game with per-player `BaselineSt
 │   ├── extractors/                  # Audio (Parselmouth/Whisper) & Vision (MediaPipe)
 │   └── reasoning/                   # ClaimsLedger, NLIPreFilter, templates, LLM adapter
 ├── benchmarks/                      # Reproducible DECODE, audio stress, RLDD & Werewolf scripts
-└── tests/                           # 164 unit & integration tests
+└── tests/                           # 172 unit & integration tests
 ```
 
 ## License
