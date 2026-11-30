@@ -626,6 +626,7 @@ class DCESessionStore:
     """Thread-safe state-locked session store backing the 4 MCP tools."""
 
     MAX_SESSIONS: int = 16
+    MAX_JOBS: int = 64
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -688,6 +689,12 @@ class DCESessionStore:
 
         job_id = f"job-{uuid.uuid4().hex[:12]}"
         with self._lock:
+            while len(self._jobs) >= self.MAX_JOBS:
+                evict_jid = next(
+                    (k for k, v in self._jobs.items() if v.status in ("COMPLETED", "FAILED")),
+                    next(iter(self._jobs)),
+                )
+                del self._jobs[evict_jid]
             self._jobs[job_id] = _IngestJob(
                 job_id=job_id,
                 session_id=sid,
@@ -745,6 +752,534 @@ class DCESessionStore:
             "next_step": "Poll dce_get_job_status(job_id=...) until status is COMPLETED.",
         }
 
+    def _resolve_baseline_and_corr(
+        self,
+        media_path: Path,
+        priors: Optional[Dict[str, Any]],
+        shrinkage_k: float,
+    ) -> Tuple[Any, List[str], Any]:
+        """Initialize BaselineStore, feature_order, and priors correlation matrix."""
+        from dce.baseline_store import BaselineStore
+        from dce.math_core import expand_correlation_matrix, load_priors_correlation_matrix
+        from dce.schemas import BaselineConfig, FEATURE_GROUPS
+
+        base_order = list(FEATURE_GROUPS.keys())
+        base_corr = load_priors_correlation_matrix(base_order)
+
+        resolved_priors: Any = priors
+        if resolved_priors is None and media_path.suffix.lower() in {".mp4", ".mkv", ".avi", ".mov", ".webm"}:
+            wild_priors_path = Path(__file__).resolve().parents[2] / "data" / "priors_wild_video_en.json"
+            if wild_priors_path.is_file():
+                resolved_priors = wild_priors_path
+
+        baseline_cfg = BaselineConfig(
+            decoupled_shrinkage=True,
+            scale_shrinkage_k=6.0,
+            l2_location_shrinkage_k=float(shrinkage_k),
+            acoustic_location_shrinkage_k=3.0,
+        )
+        baseline_store = BaselineStore(config=baseline_cfg, priors=resolved_priors)
+        feature_order, corr_matrix = expand_correlation_matrix(
+            base_order,
+            base_corr,
+            baseline_store.priors,
+        )
+        return baseline_store, feature_order, corr_matrix
+
+    @staticmethod
+    def _extract_session_face_tracks(
+        video_frames: List[Any],
+    ) -> Tuple[Dict[str, List[Any]], Any]:
+        """Extract per-face VisionFeatures tracks and session-level default summary."""
+        from dce.extractors.vision_face import aggregate_vision_sequence, extract_vision_sequence
+        from dce.schemas import VisionFeatures
+
+        face_tracks: Dict[str, List[VisionFeatures]] = {}
+        vision_feats = VisionFeatures(face_detected=False, quality_flag="no_video")
+        if video_frames:
+            raw_seq = extract_vision_sequence(video_frames, fps=15.0, max_faces=3)
+            face_tracks = raw_seq if isinstance(raw_seq, dict) else {"face_0": list(raw_seq)}
+            first_track = next(iter(face_tracks.values()), [])
+            vision_feats = (
+                aggregate_vision_sequence(first_track, min_valid_frames=1)
+                if first_track
+                else VisionFeatures(face_detected=False, quality_flag="no_face")
+            )
+        return face_tracks, vision_feats
+
+    @staticmethod
+    def _build_override_turn_specs(
+        transcript_override: List[Dict[str, Any]],
+        n_samples: int,
+        sr: int,
+    ) -> List[Dict[str, Any]]:
+        """Build turn_specs directly from caller-supplied transcript_override."""
+        n_items = len(transcript_override)
+        total_dur_sec = n_samples / float(sr) if n_samples > 0 else 1.0
+        turn_specs: List[Dict[str, Any]] = []
+        for idx, item in enumerate(transcript_override):
+            tid = int(item.get("turn_id", idx + 1))
+            s_sec = float(item.get("start_sec", (idx / max(1, n_items)) * total_dur_sec))
+            e_sec = float(item.get("end_sec", ((idx + 1) / max(1, n_items)) * total_dur_sec))
+            s_idx = max(0, min(n_samples, int(round(s_sec * sr))))
+            e_idx = max(s_idx, min(n_samples, int(round(e_sec * sr))))
+            turn_specs.append(
+                {
+                    "turn_id": tid,
+                    "speaker_id": str(item.get("speaker_id", "speaker_0")),
+                    "start_sample": s_idx,
+                    "end_sample": e_idx,
+                    "forced_split": bool(item.get("forced_split", False)),
+                    "overlap_flag": bool(item.get("overlap_flag", False)),
+                    "override": item,
+                }
+            )
+        return turn_specs
+
+    @staticmethod
+    def _segment_asr_words_to_turns(
+        n_samples: int,
+        sr: int,
+        words: Sequence[Any],
+    ) -> Tuple[List[Tuple[int, int, bool]], Dict[Tuple[int, int], Tuple[str, List[Any]]]]:
+        """Group ASR WordTimestamps into turn segments by >=600ms silence or 25s cap."""
+        from dce.schemas import WordTimestamp
+
+        raw_segs: List[Tuple[int, int, bool]] = []
+        seg_asr_cache: Dict[Tuple[int, int], Tuple[str, List[WordTimestamp]]] = {}
+        w_list = list(words)
+        grp_start_idx = 0
+
+        def _append_group(seg_w: Sequence[Any], forced: bool) -> None:
+            s_i = max(0, min(n_samples, int(round(max(0.0, float(seg_w[0].start) - 0.05) * sr))))
+            e_i = max(s_i + 1, min(n_samples, int(round((float(seg_w[-1].end) + 0.05) * sr))))
+            rel_t0 = s_i / float(sr)
+            rel_words = [
+                WordTimestamp(
+                    word=w.word,
+                    start=max(0.0, float(w.start) - rel_t0),
+                    end=max(0.0, float(w.end) - rel_t0),
+                    probability=w.probability,
+                )
+                for w in seg_w
+            ]
+            raw_segs.append((s_i, e_i, forced))
+            seg_asr_cache[(s_i, e_i)] = (
+                " ".join(w.word.strip() for w in rel_words).strip(),
+                rel_words,
+            )
+
+        for wi in range(1, len(w_list)):
+            gap_s = float(w_list[wi].start) - float(w_list[wi - 1].end)
+            span_s = float(w_list[wi - 1].end) - float(w_list[grp_start_idx].start)
+            if gap_s >= 0.60 or span_s >= 25.0:
+                forced = gap_s < 0.60 and span_s >= 25.0
+                _append_group(w_list[grp_start_idx:wi], forced)
+                grp_start_idx = wi
+
+        if w_list[grp_start_idx:]:
+            _append_group(w_list[grp_start_idx:], False)
+        return raw_segs, seg_asr_cache
+
+    @staticmethod
+    def _split_qa_boundaries(
+        audio: Any,
+        sr: int,
+        raw_segs: List[Tuple[int, int, bool]],
+        seg_asr_cache: Dict[Tuple[int, int], Tuple[str, List[Any]]],
+        use_asr: bool,
+        asr_model: str,
+        asr_device: str,
+        prosody_cfg: Any,
+    ) -> List[Dict[str, Any]]:
+        """Run per-segment ASR fallback if needed and split Q&A boundaries at '?'."""
+        import numpy as np
+        from dce.extractors.audio_dsp import transcribe_audio
+        from dce.schemas import WordTimestamp
+
+        pre_specs: List[Dict[str, Any]] = []
+        for s_idx, e_idx, f_split in raw_segs:
+            seg_audio = audio[s_idx:e_idx].copy() if e_idx > s_idx else np.zeros(0, dtype=np.float32)
+            if (s_idx, e_idx) in seg_asr_cache:
+                seg_text, seg_words = seg_asr_cache[(s_idx, e_idx)]
+            elif use_asr and len(seg_audio) > 0:
+                asr_res = transcribe_audio(
+                    seg_audio,
+                    sample_rate=sr,
+                    model_size=asr_model,
+                    device=asr_device,
+                )
+                seg_text = asr_res.text.strip()
+                seg_words = list(asr_res.words)
+            else:
+                seg_text = ""
+                seg_words = []
+
+            split_done = False
+            if seg_words and "?" in seg_text:
+                q_word_indices = [
+                    wi for wi, wobj in enumerate(seg_words)
+                    if "?" in str(wobj.word) and wi < len(seg_words) - 1
+                ]
+                if q_word_indices:
+                    prev_wi = 0
+                    prev_sample = s_idx
+                    for qi in q_word_indices:
+                        q_end_rel = float(seg_words[qi].end)
+                        next_start_rel = float(seg_words[qi + 1].start)
+                        pause_after_q_sec = max(0.0, next_start_rel - q_end_rel)
+                        q_end_sample = min(e_idx, max(prev_sample, s_idx + int(round(q_end_rel * sr))))
+                        next_start_sample = min(e_idx, max(q_end_sample, s_idx + int(round(next_start_rel * sr))))
+                        cand_q_text = " ".join(w.word.strip() for w in seg_words[prev_wi : qi + 1]).strip()
+                        if not _should_split_question_boundary(
+                            question_text=cand_q_text,
+                            pause_after_q_sec=pause_after_q_sec,
+                            pre_audio=audio[prev_sample:q_end_sample],
+                            post_audio=audio[next_start_sample:e_idx],
+                            sample_rate=sr,
+                            prosody_cfg=prosody_cfg,
+                        ):
+                            continue
+                        split_done = True
+                        sub_words = [
+                            WordTimestamp(
+                                word=w.word,
+                                start=max(0.0, float(w.start) - (prev_sample - s_idx) / float(sr)),
+                                end=max(0.0, float(w.end) - (prev_sample - s_idx) / float(sr)),
+                                probability=w.probability,
+                            )
+                            for w in seg_words[prev_wi : qi + 1]
+                        ]
+                        pre_specs.append(
+                            {
+                                "start_sample": prev_sample,
+                                "end_sample": q_end_sample,
+                                "forced_split": False,
+                                "overlap_flag": False,
+                                "pre_text": cand_q_text,
+                                "pre_words": sub_words,
+                            }
+                        )
+                        prev_wi = qi + 1
+                        prev_sample = next_start_sample
+                    if split_done:
+                        rem_words = [
+                            WordTimestamp(
+                                word=w.word,
+                                start=max(0.0, float(w.start) - (prev_sample - s_idx) / float(sr)),
+                                end=max(0.0, float(w.end) - (prev_sample - s_idx) / float(sr)),
+                                probability=w.probability,
+                            )
+                            for w in seg_words[prev_wi:]
+                        ]
+                        if rem_words and e_idx > prev_sample:
+                            pre_specs.append(
+                                {
+                                    "start_sample": prev_sample,
+                                    "end_sample": e_idx,
+                                    "forced_split": f_split,
+                                    "overlap_flag": False,
+                                    "pre_text": " ".join(w.word.strip() for w in rem_words).strip(),
+                                    "pre_words": rem_words,
+                                }
+                            )
+
+            if not split_done:
+                pre_specs.append(
+                    {
+                        "start_sample": s_idx,
+                        "end_sample": e_idx,
+                        "forced_split": f_split,
+                        "overlap_flag": False,
+                        "pre_text": seg_text,
+                        "pre_words": seg_words,
+                    }
+                )
+        return pre_specs
+
+    @staticmethod
+    def _diarize_pre_specs(
+        audio: Any,
+        sr: int,
+        pre_specs: List[Dict[str, Any]],
+        prosody_cfg: Any,
+        speaker_registry: Any,
+    ) -> List[Dict[str, Any]]:
+        """Assign speaker IDs to segmented turns using Q&A pitch + SpeakerRegistry."""
+        import numpy as np
+        from dce.extractors.audio_dsp import extract_prosody, extract_voice_embedding
+        from dce.schemas import SpeakerAssignment
+
+        turn_f0s: List[Optional[float]] = []
+        turn_pros_cache: List[Optional[Any]] = []
+        for ps in pre_specs:
+            sub_a = audio[ps["start_sample"] : ps["end_sample"]]
+            if len(sub_a) >= int(0.3 * sr):
+                p_quick = extract_prosody(sub_a, sample_rate=sr, config=prosody_cfg)
+                turn_f0s.append(p_quick.f0_median_hz)
+                turn_pros_cache.append(p_quick)
+            else:
+                turn_f0s.append(None)
+                turn_pros_cache.append(None)
+
+        ans_f0s = [
+            f0 for ps, f0 in zip(pre_specs, turn_f0s)
+            if f0 is not None and not ps["pre_text"].strip().endswith("?")
+        ]
+        ref_f0 = float(np.median(ans_f0s)) if ans_f0s else None
+
+        turn_specs: List[Dict[str, Any]] = []
+        for idx, ps in enumerate(pre_specs):
+            t_txt = ps["pre_text"].strip()
+            is_q = t_txt.endswith("?")
+            has_next_ans = (idx + 1 < len(pre_specs)) and not pre_specs[idx + 1]["pre_text"].strip().endswith("?")
+            f0_val = turn_f0s[idx]
+            pitch_diff_st = (
+                abs(12.0 * math.log2(f0_val / ref_f0))
+                if (f0_val is not None and ref_f0 is not None and ref_f0 > 0.0 and f0_val > 0.0)
+                else 0.0
+            )
+            sub_a = audio[ps["start_sample"] : ps["end_sample"]]
+            if (is_q and has_next_ans) or (is_q and pitch_diff_st >= 3.5):
+                spk_id = "Q_ASKER"
+                spk_assign = SpeakerAssignment(speaker_id="Q_ASKER", similarity=1.0)
+            else:
+                emb = extract_voice_embedding(sub_a, sample_rate=sr)
+                dur_sec = max(0.0, (ps["end_sample"] - ps["start_sample"]) / float(sr))
+                ts_sec = ps["start_sample"] / float(sr)
+                spk_assign = speaker_registry.assign(
+                    embedding=emb,
+                    duration_sec=dur_sec,
+                    timestamp_sec=ts_sec,
+                    overlap_flag=ps["overlap_flag"],
+                )
+                spk_id = spk_assign.speaker_id
+                if spk_id == "UNKNOWN_INVALID":
+                    spk_id = "speaker_0"
+                    spk_assign = SpeakerAssignment(
+                        speaker_id="speaker_0",
+                        similarity=0.0,
+                        low_confidence=True,
+                    )
+            turn_specs.append(
+                {
+                    "turn_id": idx + 1,
+                    "speaker_id": spk_id,
+                    "speaker_assignment": spk_assign,
+                    "start_sample": ps["start_sample"],
+                    "end_sample": ps["end_sample"],
+                    "forced_split": ps["forced_split"],
+                    "overlap_flag": ps["overlap_flag"],
+                    "override": None,
+                    "pre_text": t_txt,
+                    "pre_words": ps["pre_words"],
+                    "pre_prosody": turn_pros_cache[idx],
+                }
+            )
+        return turn_specs
+
+    def _build_turn_specs(
+        self,
+        audio: Any,
+        sr: int,
+        transcript_override: Optional[List[Dict[str, Any]]],
+        use_asr: bool,
+        asr_model: str,
+        asr_device: str,
+        prosody_cfg: Any,
+        speaker_registry: Any,
+    ) -> List[Dict[str, Any]]:
+        """Build turn_specs either from transcript_override or ASR + Q&A diarization."""
+        from dce.extractors.audio_dsp import transcribe_audio
+
+        if transcript_override:
+            return self._build_override_turn_specs(transcript_override, len(audio), sr)
+
+        raw_segs: List[Tuple[int, int, bool]] = []
+        seg_asr_cache: Dict[Tuple[int, int], Tuple[str, List[Any]]] = {}
+        if use_asr and len(audio) > 0:
+            full_asr = transcribe_audio(
+                audio,
+                sample_rate=sr,
+                model_size=asr_model,
+                device=asr_device,
+            )
+            if full_asr.words:
+                raw_segs, seg_asr_cache = self._segment_asr_words_to_turns(
+                    len(audio), sr, full_asr.words
+                )
+            elif full_asr.text.strip():
+                energy_segs = _segment_audio_energy(audio, sample_rate=sr)
+                if energy_segs:
+                    raw_segs = energy_segs
+                    s0, e0, _ = raw_segs[0]
+                    seg_asr_cache[(s0, e0)] = (full_asr.text.strip(), [])
+                else:
+                    raw_segs = [(0, len(audio), False)]
+                    seg_asr_cache[(0, len(audio))] = (full_asr.text.strip(), [])
+
+        if not raw_segs:
+            raw_segs = _segment_audio_energy(audio, sample_rate=sr) or [(0, len(audio), False)]
+
+        pre_specs = self._split_qa_boundaries(
+            audio=audio,
+            sr=sr,
+            raw_segs=raw_segs,
+            seg_asr_cache=seg_asr_cache,
+            use_asr=use_asr,
+            asr_model=asr_model,
+            asr_device=asr_device,
+            prosody_cfg=prosody_cfg,
+        )
+        return self._diarize_pre_specs(audio, sr, pre_specs, prosody_cfg, speaker_registry)
+
+    @staticmethod
+    def _select_turn_vision_features(
+        face_tracks: Dict[str, List[Any]],
+        turn_audio: Any,
+        s_idx: int,
+        e_idx: int,
+        sr: int,
+        default_vision: Any,
+    ) -> Tuple[Any, Optional[float], Optional[float]]:
+        """Select active speaker face track via AV cross-correlation and aggregate VisionFeatures."""
+        import numpy as np
+        from dce.extractors.vision_face import aggregate_vision_sequence
+        from dce.math_core import normalized_av_xcorr
+        from dce.schemas import VisionFeatures
+
+        first_len = max((len(seq) for seq in face_tracks.values()), default=0)
+        if not face_tracks or first_len <= 0:
+            return default_vision, None, None
+
+        f_start = max(0, int(round((s_idx / float(sr)) * 15.0)))
+        f_end = min(first_len, max(f_start + 1, int(round((e_idx / float(sr)) * 15.0))))
+        hop_20ms = max(1, int(round(0.020 * sr)))
+        n_bins = len(turn_audio) // hop_20ms
+        turn_t0 = s_idx / float(sr)
+        t_aud_sec = [turn_t0 + (b + 0.5) * 0.020 for b in range(n_bins)]
+        audio_rms_env = [
+            float(np.sqrt(np.mean(turn_audio[b * hop_20ms : (b + 1) * hop_20ms] ** 2)))
+            for b in range(n_bins)
+        ]
+        is_active_speech = len(turn_audio) > 0 and float(np.sqrt(np.mean(turn_audio ** 2))) > 1e-4
+
+        detected_faces = 0
+        track_evals: List[Tuple[str, List[VisionFeatures], Optional[float], Optional[float], float, int]] = []
+        for fid, track_seq in face_tracks.items():
+            t_slice = track_seq[f_start:f_end]
+            valid_cnt = sum(1 for v in t_slice if v.face_detected and v.quality_flag == "ok")
+            if any(v.face_detected for v in t_slice):
+                detected_faces += 1
+            vis_pairs = [
+                (float(f_start + offset) / 15.0, float(v.mean_lip_aperture))
+                for offset, v in enumerate(t_slice)
+                if v.face_detected and v.quality_flag == "ok" and v.mean_lip_aperture is not None
+            ]
+            lip_std = float(np.std([p[1] for p in vis_pairs])) if len(vis_pairs) >= 2 else 0.0
+            t_lag: Optional[float] = None
+            t_corr: Optional[float] = None
+            if len(vis_pairs) >= 2 and n_bins >= 2:
+                t_corr, t_lag = normalized_av_xcorr(
+                    [p[0] for p in vis_pairs],
+                    [p[1] for p in vis_pairs],
+                    t_aud_sec,
+                    audio_rms_env,
+                )
+            track_evals.append((fid, t_slice, t_lag, t_corr, lip_std, valid_cnt))
+
+        pos_tracks = [te for te in track_evals if te[3] is not None and te[3] > 0.0]
+        if pos_tracks:
+            best_fid, best_slice, av_lag_ms, av_corr, best_lip_std, best_valid_cnt = max(
+                pos_tracks, key=lambda te: float(te[3])
+            )
+        elif track_evals:
+            best_fid, best_slice, av_lag_ms, av_corr, best_lip_std, best_valid_cnt = max(
+                track_evals, key=lambda te: (te[5], float(te[3]) if te[3] is not None else -2.0)
+            )
+        else:
+            best_fid, best_slice, av_lag_ms, av_corr, best_lip_std, best_valid_cnt = "face_0", [], None, None, 0.0, 0
+
+        if (
+            detected_faces >= 2
+            and is_active_speech
+            and (av_corr is None or av_corr < 0.12 or best_lip_std < 1e-4)
+        ):
+            return (
+                VisionFeatures(
+                    face_detected=True,
+                    face_id_hint=best_fid,
+                    quality_flag="listener_or_offscreen_face",
+                ),
+                av_lag_ms,
+                av_corr,
+            )
+        if best_valid_cnt >= 3:
+            return (
+                aggregate_vision_sequence(best_slice, min_valid_frames=1).model_copy(
+                    update={"face_id_hint": best_fid}
+                ),
+                av_lag_ms,
+                av_corr,
+            )
+        return (
+            VisionFeatures(
+                face_detected=False,
+                face_id_hint=best_fid,
+                quality_flag="insufficient_frames",
+            ),
+            av_lag_ms,
+            av_corr,
+        )
+
+    @staticmethod
+    def _extract_turn_text_and_words(
+        spec: Dict[str, Any],
+        turn_audio: Any,
+        sr: int,
+        use_asr: bool,
+        asr_model: str,
+        asr_device: str,
+    ) -> Tuple[str, List[Any], Dict[str, str]]:
+        """Extract raw_text, WordTimestamps, and optional explicit word alternatives."""
+        from dce.extractors.audio_dsp import transcribe_audio
+        from dce.schemas import WordTimestamp
+
+        override = spec["override"]
+        word_objs: List[WordTimestamp] = []
+        word_alts: Dict[str, str] = {}
+        if override is not None:
+            raw_text = str(override.get("text", "")).strip()
+            for w in override.get("words", []):
+                w_text = str(w.get("word", "")).strip()
+                if not w_text:
+                    continue
+                word_objs.append(
+                    WordTimestamp(
+                        word=w_text,
+                        start=float(w.get("start", 0.0)),
+                        end=float(w.get("end", 0.0)),
+                        probability=float(w["probability"]) if w.get("probability") is not None else None,
+                    )
+                )
+                if w.get("alternative"):
+                    word_alts[w_text.lower()] = str(w["alternative"])
+        elif "pre_text" in spec:
+            raw_text = str(spec["pre_text"]).strip()
+            word_objs = list(spec.get("pre_words") or [])
+        elif use_asr and len(turn_audio) > 0:
+            asr_res = transcribe_audio(
+                turn_audio,
+                sample_rate=sr,
+                model_size=asr_model,
+                device=asr_device,
+            )
+            raw_text = asr_res.text.strip()
+            word_objs = list(asr_res.words)
+        else:
+            raw_text = ""
+        return raw_text, word_objs, word_alts
+
     def _ingest_media_sync(
         self,
         media_path: str,
@@ -761,30 +1296,18 @@ class DCESessionStore:
         """Synchronous implementation of Step 1 media ingestion."""
         import numpy as np
 
-        from dce.baseline_store import BaselineStore
-        from dce.extractors.audio_dsp import (
-            extract_egemaps_spectral_features,
-            extract_prosody,
-            extract_voice_embedding,
-            transcribe_audio,
-        )
-        from dce.extractors.vision_face import extract_vision_sequence
-        from dce.math_core import compute_mahalanobis, normalized_av_xcorr
+        from dce.extractors.audio_dsp import extract_egemaps_spectral_features, extract_prosody
+        from dce.math_core import score_mahalanobis_with_polarity
         from dce.reasoning.claims_ledger import assert_firewall_compliance
         from dce.reasoning.templates import generate_physical_explanation
         from dce.schemas import (
-            BaselineConfig,
-            FEATURE_GROUPS,
             MahalanobisConfig,
-            PriorsData,
             ProsodyConfig,
             SpeakerAssignment,
             SpeakerRegistryConfig,
             TimingFeatures,
             TurnFeatures,
             TurnTranscript,
-            VisionFeatures,
-            WordTimestamp,
         )
         from dce.speaker_registry import SpeakerRegistry
 
@@ -792,406 +1315,45 @@ class DCESessionStore:
             if _progress_cb is not None:
                 try:
                     _progress_cb(prog, total, stage)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.debug("Progress callback failed at stage %s: %s", stage, exc)
 
         path = Path(media_path)
         audio, sr, video_frames = _load_media_audio_and_vision(path)
         _emit_progress(0.15, 1.0, "media_decoded")
         sid = session_id or f"dce-{uuid.uuid4().hex[:12]}"
 
-        # Load priors correlation matrix (same logic as DiscourseConsistencyPipeline)
-        feature_order = list(FEATURE_GROUPS.keys())
-        corr_matrix = np.eye(len(feature_order), dtype=np.float64)
-        priors_candidates = [
-            Path("data/priors_en.json"),
-            Path(__file__).resolve().parent.parent.parent / "data" / "priors_en.json",
-        ]
-        env_priors = os.environ.get("DCE_PRIORS_PATH")
-        if env_priors:
-            priors_candidates.insert(0, Path(env_priors))
-        for p_cand in priors_candidates:
-            if p_cand.is_file():
-                try:
-                    pdata = PriorsData.model_validate(json.loads(p_cand.read_text(encoding="utf-8")))
-                    src_order = list(pdata.feature_order)
-                    raw_corr = np.asarray(pdata.correlation_matrix, dtype=np.float64)
-                    if src_order and raw_corr.shape == (len(src_order), len(src_order)):
-                        idx_map = {name: idx for idx, name in enumerate(src_order)}
-                        mapped = np.eye(len(feature_order), dtype=np.float64)
-                        for i, fi in enumerate(feature_order):
-                            for j, fj in enumerate(feature_order):
-                                if fi in idx_map and fj in idx_map:
-                                    mapped[i, j] = raw_corr[idx_map[fi], idx_map[fj]]
-                        corr_matrix = mapped
-                    break
-                except Exception as exc:
-                    logger.debug("Priors correlation load skipped: %s", exc)
-
-        resolved_priors = priors
-        if resolved_priors is None and path.suffix.lower() in {".mp4", ".mkv", ".avi", ".mov", ".webm"}:
-            wild_priors_path = Path(__file__).resolve().parents[2] / "data" / "priors_wild_video_en.json"
-            if wild_priors_path.is_file():
-                resolved_priors = wild_priors_path
-
-        baseline_cfg = BaselineConfig(
-            decoupled_shrinkage=True,
-            scale_shrinkage_k=6.0,
-            l2_location_shrinkage_k=float(shrinkage_k),
-            acoustic_location_shrinkage_k=3.0,
+        baseline_store, feature_order, corr_matrix = self._resolve_baseline_and_corr(
+            media_path=path,
+            priors=priors,
+            shrinkage_k=shrinkage_k,
         )
-        baseline_store = BaselineStore(config=baseline_cfg, priors=resolved_priors)
-        # Expand feature_order & corr_matrix if resolved_priors includes eGeMAPS / AU / gaze features
-        extra_feats = [k for k in baseline_store.priors if k not in feature_order]
-        if extra_feats:
-            old_n = len(feature_order)
-            feature_order = feature_order + extra_feats
-            new_n = len(feature_order)
-            expanded_corr = np.eye(new_n, dtype=np.float64)
-            expanded_corr[:old_n, :old_n] = corr_matrix
-            corr_matrix = expanded_corr
         maha_cfg = MahalanobisConfig()
         prosody_cfg = ProsodyConfig()
 
-        # Optional vision summary across sampled 15 FPS video frames (fresh RunningMode.VIDEO per file)
-        def _aggregate_vision_slice(seq_slice: Sequence[VisionFeatures]) -> VisionFeatures:
-            valid_vis = [v for v in seq_slice if v.face_detected and v.quality_flag == "ok"]
-            blink_rates = [v.blink_rate_per_min for v in valid_vis if v.blink_rate_per_min is not None]
-            lip_apts = [v.mean_lip_aperture for v in valid_vis if v.mean_lip_aperture is not None]
-            yaws = [v.head_pose_yaw_deg for v in valid_vis if v.head_pose_yaw_deg is not None]
-            pitches = [v.head_pose_pitch_deg for v in valid_vis if v.head_pose_pitch_deg is not None]
-            rolls = [v.head_pose_roll_deg for v in valid_vis if v.head_pose_roll_deg is not None]
-            gaze_hs = [
-                v.eye_gaze_horizontal
-                for v in valid_vis
-                if v.eye_gaze_horizontal is not None
-                and (v.head_pose_yaw_deg is None or abs(v.head_pose_yaw_deg) <= 20.0)
-            ]
-            gaze_vs = [
-                v.eye_gaze_vertical
-                for v in valid_vis
-                if v.eye_gaze_vertical is not None
-                and (v.head_pose_yaw_deg is None or abs(v.head_pose_yaw_deg) <= 20.0)
-            ]
-            frontal_vis = [
-                v
-                for v in valid_vis
-                if v.head_pose_yaw_deg is None or abs(v.head_pose_yaw_deg) <= 20.0
-            ]
-            agg_aus: Dict[str, float] = {}
-            for au_key in (
-                "AU01_inner_brow_raise",
-                "AU04_brow_lowerer",
-                "AU12_lip_corner_puller",
-                "AU25_lips_part",
-            ):
-                au_vals = [v.action_units[au_key] for v in frontal_vis if au_key in v.action_units]
-                if au_vals:
-                    agg_aus[au_key] = float(np.mean(au_vals))
-            if yaws or lip_apts or blink_rates or agg_aus or gaze_hs:
-                return VisionFeatures(
-                    face_detected=True,
-                    blink_rate_per_min=float(np.mean(blink_rates)) if blink_rates else None,
-                    mean_lip_aperture=float(np.mean(lip_apts)) if lip_apts else None,
-                    head_pose_yaw_deg=float(np.mean(yaws)) if yaws else None,
-                    head_pose_pitch_deg=float(np.mean(pitches)) if pitches else None,
-                    head_pose_roll_deg=float(np.mean(rolls)) if rolls else None,
-                    eye_gaze_horizontal=float(np.mean(gaze_hs)) if gaze_hs else None,
-                    eye_gaze_vertical=float(np.mean(gaze_vs)) if gaze_vs else None,
-                    action_units=agg_aus,
-                    quality_flag="ok",
-                )
-            if any(v.quality_flag == "extreme_head_pose" for v in seq_slice):
-                return VisionFeatures(face_detected=True, quality_flag="extreme_head_pose")
-            return VisionFeatures(face_detected=False, quality_flag="no_face")
-
-        face_tracks: Dict[str, List[VisionFeatures]] = {}
-        vision_feats = VisionFeatures(face_detected=False, quality_flag="no_video")
-        if video_frames:
-            raw_seq = extract_vision_sequence(video_frames, fps=15.0, max_faces=3)
-            if isinstance(raw_seq, dict):
-                face_tracks = raw_seq
-            else:
-                face_tracks = {"face_0": list(raw_seq)}
-            first_track = next(iter(face_tracks.values()), [])
-            vision_feats = _aggregate_vision_slice(first_track) if first_track else VisionFeatures(face_detected=False, quality_flag="no_face")
+        face_tracks, vision_feats = self._extract_session_face_tracks(video_frames)
         _emit_progress(0.35, 1.0, "vision_completed")
 
         speaker_registry = SpeakerRegistry(
             config=SpeakerRegistryConfig(sim_high=0.82, sim_low=0.72)
         )
-
-        # Build turn boundaries
-        turn_specs: List[Dict[str, Any]] = []
-        if transcript_override:
-            n_items = len(transcript_override)
-            total_dur_sec = len(audio) / float(sr) if len(audio) > 0 else 1.0
-            for idx, item in enumerate(transcript_override):
-                tid = int(item.get("turn_id", idx + 1))
-                s_sec = float(item.get("start_sec", (idx / max(1, n_items)) * total_dur_sec))
-                e_sec = float(item.get("end_sec", ((idx + 1) / max(1, n_items)) * total_dur_sec))
-                s_idx = max(0, min(len(audio), int(round(s_sec * sr))))
-                e_idx = max(s_idx, min(len(audio), int(round(e_sec * sr))))
-                turn_specs.append(
-                    {
-                        "turn_id": tid,
-                        "speaker_id": str(item.get("speaker_id", "speaker_0")),
-                        "start_sample": s_idx,
-                        "end_sample": e_idx,
-                        "forced_split": bool(item.get("forced_split", False)),
-                        "overlap_flag": bool(item.get("overlap_flag", False)),
-                        "override": item,
-                    }
-                )
-        else:
-            raw_segs: List[Tuple[int, int, bool]] = []
-            seg_asr_cache: Dict[Tuple[int, int], Tuple[str, List[WordTimestamp]]] = {}
-            if use_asr and len(audio) > 0:
-                full_asr = transcribe_audio(
-                    audio,
-                    sample_rate=sr,
-                    model_size=asr_model,
-                    device=asr_device,
-                )
-                if full_asr.words:
-                    # Segment directly from WordTimestamps (silence >= 600 ms or max turn 25.0s)
-                    # to avoid padding N short chunks to 30s each in Whisper.
-                    w_list = list(full_asr.words)
-                    grp_start_idx = 0
-                    for wi in range(1, len(w_list)):
-                        gap_s = float(w_list[wi].start) - float(w_list[wi - 1].end)
-                        span_s = float(w_list[wi - 1].end) - float(w_list[grp_start_idx].start)
-                        if gap_s >= 0.60 or span_s >= 25.0:
-                            forced = gap_s < 0.60 and span_s >= 25.0
-                            seg_w = w_list[grp_start_idx:wi]
-                            s_i = max(0, min(len(audio), int(round(max(0.0, float(seg_w[0].start) - 0.05) * sr))))
-                            e_i = max(s_i + 1, min(len(audio), int(round((float(seg_w[-1].end) + 0.05) * sr))))
-                            rel_t0 = s_i / float(sr)
-                            rel_words = [
-                                WordTimestamp(
-                                    word=w.word,
-                                    start=max(0.0, float(w.start) - rel_t0),
-                                    end=max(0.0, float(w.end) - rel_t0),
-                                    probability=w.probability,
-                                )
-                                for w in seg_w
-                            ]
-                            raw_segs.append((s_i, e_i, forced))
-                            seg_asr_cache[(s_i, e_i)] = (
-                                " ".join(w.word.strip() for w in rel_words).strip(),
-                                rel_words,
-                            )
-                            grp_start_idx = wi
-                    seg_w = w_list[grp_start_idx:]
-                    if seg_w:
-                        s_i = max(0, min(len(audio), int(round(max(0.0, float(seg_w[0].start) - 0.05) * sr))))
-                        e_i = max(s_i + 1, min(len(audio), int(round((float(seg_w[-1].end) + 0.05) * sr))))
-                        rel_t0 = s_i / float(sr)
-                        rel_words = [
-                            WordTimestamp(
-                                word=w.word,
-                                start=max(0.0, float(w.start) - rel_t0),
-                                end=max(0.0, float(w.end) - rel_t0),
-                                probability=w.probability,
-                            )
-                            for w in seg_w
-                        ]
-                        raw_segs.append((s_i, e_i, False))
-                        seg_asr_cache[(s_i, e_i)] = (
-                            " ".join(w.word.strip() for w in rel_words).strip(),
-                            rel_words,
-                        )
-                elif full_asr.text.strip():
-                    energy_segs = _segment_audio_energy(audio, sample_rate=sr)
-                    if energy_segs:
-                        raw_segs = energy_segs
-                        s0, e0, _ = raw_segs[0]
-                        seg_asr_cache[(s0, e0)] = (full_asr.text.strip(), [])
-                    else:
-                        raw_segs = [(0, len(audio), False)]
-                        seg_asr_cache[(0, len(audio))] = (full_asr.text.strip(), [])
-
-            if not raw_segs:
-                raw_segs = _segment_audio_energy(audio, sample_rate=sr)
-                if not raw_segs:
-                    raw_segs = [(0, len(audio), False)]
-
-            pre_specs: List[Dict[str, Any]] = []
-            for s_idx, e_idx, f_split in raw_segs:
-                seg_audio = audio[s_idx:e_idx].copy() if e_idx > s_idx else np.zeros(0, dtype=np.float32)
-                if (s_idx, e_idx) in seg_asr_cache:
-                    seg_text, seg_words = seg_asr_cache[(s_idx, e_idx)]
-                elif use_asr and len(seg_audio) > 0:
-                    asr_res = transcribe_audio(
-                        seg_audio,
-                        sample_rate=sr,
-                        model_size=asr_model,
-                        device=asr_device,
-                    )
-                    seg_text = asr_res.text.strip()
-                    seg_words = list(asr_res.words)
-                else:
-                    seg_text = ""
-                    seg_words = []
-
-                # Split Q&A boundaries at '?' only when acoustic + pause + tag checks indicate a real speaker switch
-                split_done = False
-                if seg_words and "?" in seg_text:
-                    q_word_indices = [
-                        wi for wi, wobj in enumerate(seg_words)
-                        if "?" in str(wobj.word) and wi < len(seg_words) - 1
-                    ]
-                    if q_word_indices:
-                        prev_wi = 0
-                        prev_sample = s_idx
-                        for qi in q_word_indices:
-                            q_end_rel = float(seg_words[qi].end)
-                            next_start_rel = float(seg_words[qi + 1].start)
-                            pause_after_q_sec = max(0.0, next_start_rel - q_end_rel)
-                            q_end_sample = min(e_idx, max(prev_sample, s_idx + int(round(q_end_rel * sr))))
-                            next_start_sample = min(e_idx, max(q_end_sample, s_idx + int(round(next_start_rel * sr))))
-                            cand_q_text = " ".join(w.word.strip() for w in seg_words[prev_wi : qi + 1]).strip()
-                            if not _should_split_question_boundary(
-                                question_text=cand_q_text,
-                                pause_after_q_sec=pause_after_q_sec,
-                                pre_audio=audio[prev_sample:q_end_sample],
-                                post_audio=audio[next_start_sample:e_idx],
-                                sample_rate=sr,
-                                prosody_cfg=prosody_cfg,
-                            ):
-                                continue
-                            split_done = True
-                            sub_words = [
-                                WordTimestamp(
-                                    word=w.word,
-                                    start=max(0.0, float(w.start) - (prev_sample - s_idx) / float(sr)),
-                                    end=max(0.0, float(w.end) - (prev_sample - s_idx) / float(sr)),
-                                    probability=w.probability,
-                                )
-                                for w in seg_words[prev_wi : qi + 1]
-                            ]
-                            pre_specs.append(
-                                {
-                                    "start_sample": prev_sample,
-                                    "end_sample": q_end_sample,
-                                    "forced_split": False,
-                                    "overlap_flag": False,
-                                    "pre_text": cand_q_text,
-                                    "pre_words": sub_words,
-                                }
-                            )
-                            prev_wi = qi + 1
-                            prev_sample = next_start_sample
-                        # Remainder after last split '?'
-                        if split_done:
-                            rem_words = [
-                                WordTimestamp(
-                                    word=w.word,
-                                    start=max(0.0, float(w.start) - (prev_sample - s_idx) / float(sr)),
-                                    end=max(0.0, float(w.end) - (prev_sample - s_idx) / float(sr)),
-                                    probability=w.probability,
-                                )
-                                for w in seg_words[prev_wi:]
-                            ]
-                            if rem_words and e_idx > prev_sample:
-                                pre_specs.append(
-                                    {
-                                        "start_sample": prev_sample,
-                                        "end_sample": e_idx,
-                                        "forced_split": f_split,
-                                        "overlap_flag": False,
-                                        "pre_text": " ".join(w.word.strip() for w in rem_words).strip(),
-                                        "pre_words": rem_words,
-                                    }
-                                )
-
-                if not split_done:
-                    pre_specs.append(
-                        {
-                            "start_sample": s_idx,
-                            "end_sample": e_idx,
-                            "forced_split": f_split,
-                            "overlap_flag": False,
-                            "pre_text": seg_text,
-                            "pre_words": seg_words,
-                        }
-                    )
-
-            # Lightweight Q&A / Pitch Speaker Diarization (cache ProsodyFeatures for main loop)
-            turn_f0s: List[Optional[float]] = []
-            turn_pros_cache: List[Optional[Any]] = []
-            for ps in pre_specs:
-                sub_a = audio[ps["start_sample"] : ps["end_sample"]]
-                if len(sub_a) >= int(0.3 * sr):
-                    p_quick = extract_prosody(sub_a, sample_rate=sr, config=prosody_cfg)
-                    turn_f0s.append(p_quick.f0_median_hz)
-                    turn_pros_cache.append(p_quick)
-                else:
-                    turn_f0s.append(None)
-                    turn_pros_cache.append(None)
-
-            # Determine witness reference pitch from non-question turns (or all turns)
-            ans_f0s = [
-                f0 for ps, f0 in zip(pre_specs, turn_f0s)
-                if f0 is not None and not ps["pre_text"].strip().endswith("?")
-            ]
-            ref_f0 = float(np.median(ans_f0s)) if ans_f0s else None
-
-            for idx, ps in enumerate(pre_specs):
-                t_txt = ps["pre_text"].strip()
-                is_q = t_txt.endswith("?")
-                has_next_ans = (idx + 1 < len(pre_specs)) and not pre_specs[idx + 1]["pre_text"].strip().endswith("?")
-                f0_val = turn_f0s[idx]
-                pitch_diff_st = (
-                    abs(12.0 * math.log2(f0_val / ref_f0))
-                    if (f0_val is not None and ref_f0 is not None and ref_f0 > 0.0 and f0_val > 0.0)
-                    else 0.0
-                )
-                sub_a = audio[ps["start_sample"] : ps["end_sample"]]
-                spk_assign_override: Optional[SpeakerAssignment] = None
-                if (is_q and has_next_ans) or (is_q and pitch_diff_st >= 3.5):
-                    spk_id = "Q_ASKER"
-                    spk_assign_override = SpeakerAssignment(speaker_id="Q_ASKER", similarity=1.0)
-                else:
-                    emb = extract_voice_embedding(sub_a, sample_rate=sr)
-                    dur_sec = max(0.0, (ps["end_sample"] - ps["start_sample"]) / float(sr))
-                    ts_sec = ps["start_sample"] / float(sr)
-                    spk_assign_override = speaker_registry.assign(
-                        embedding=emb,
-                        duration_sec=dur_sec,
-                        timestamp_sec=ts_sec,
-                        overlap_flag=ps["overlap_flag"],
-                    )
-                    spk_id = spk_assign_override.speaker_id
-                    if spk_id == "UNKNOWN_INVALID":
-                        spk_id = "speaker_0"
-                        spk_assign_override = SpeakerAssignment(
-                            speaker_id="speaker_0",
-                            similarity=0.0,
-                            low_confidence=True,
-                        )
-                turn_specs.append(
-                    {
-                        "turn_id": idx + 1,
-                        "speaker_id": spk_id,
-                        "speaker_assignment": spk_assign_override,
-                        "start_sample": ps["start_sample"],
-                        "end_sample": ps["end_sample"],
-                        "forced_split": ps["forced_split"],
-                        "overlap_flag": ps["overlap_flag"],
-                        "override": None,
-                        "pre_text": t_txt,
-                        "pre_words": ps["pre_words"],
-                        "pre_prosody": turn_pros_cache[idx],
-                    }
-                )
+        turn_specs = self._build_turn_specs(
+            audio=audio,
+            sr=sr,
+            transcript_override=transcript_override,
+            use_asr=use_asr,
+            asr_model=asr_model,
+            asr_device=asr_device,
+            prosody_cfg=prosody_cfg,
+            speaker_registry=speaker_registry,
+        )
 
         stored_turns: Dict[int, _StoredTurn] = {}
         turn_order: List[int] = []
         firewall_turns_out: List[Dict[str, Any]] = []
-        _closed_q_prefixes = {
+        closed_q_prefixes = {
             "is", "are", "was", "were", "do", "does", "did", "have", "has", "had",
-            "can", "could", "will", "would", "should", "may", "might", "shall",
+            "can", "could", "will", "would", "should", "may", "might", "shall", "must",
         }
         prev_q_end_sec: Optional[float] = None
         prev_q_is_closed: bool = False
@@ -1205,71 +1367,36 @@ class DCESessionStore:
             start_ns = int(round((s_idx / float(sr)) * 1e9))
             end_ns = int(round((e_idx / float(sr)) * 1e9))
             turn_audio = audio[s_idx:e_idx].copy() if e_idx > s_idx else np.zeros(0, dtype=np.float32)
-            override = spec["override"]
 
-            word_objs: List[WordTimestamp] = []
-            word_alts: Dict[str, str] = {}
-            if override is not None:
-                raw_text = str(override.get("text", "")).strip()
-                for w in override.get("words", []):
-                    w_text = str(w.get("word", "")).strip()
-                    if not w_text:
-                        continue
-                    word_objs.append(
-                        WordTimestamp(
-                            word=w_text,
-                            start=float(w.get("start", 0.0)),
-                            end=float(w.get("end", 0.0)),
-                            probability=(
-                                float(w["probability"]) if w.get("probability") is not None else None
-                            ),
-                        )
-                    )
-                    if w.get("alternative"):
-                        word_alts[w_text.lower()] = str(w["alternative"])
-            elif "pre_text" in spec:
-                raw_text = str(spec["pre_text"]).strip()
-                word_objs = list(spec.get("pre_words") or [])
-            elif use_asr and len(turn_audio) > 0:
-                asr_res = transcribe_audio(
-                    turn_audio,
-                    sample_rate=sr,
-                    model_size=asr_model,
-                    device=asr_device,
-                )
-                raw_text = asr_res.text.strip()
-                word_objs = list(asr_res.words)
-            else:
-                raw_text = ""
-
+            raw_text, word_objs, word_alts = self._extract_turn_text_and_words(
+                spec=spec,
+                turn_audio=turn_audio,
+                sr=sr,
+                use_asr=use_asr,
+                asr_model=asr_model,
+                asr_device=asr_device,
+            )
             annotated_text, low_conf_words = _annotate_transcript(
                 raw_text=raw_text,
                 words=word_objs,
                 low_conf_threshold=low_conf_threshold,
                 word_alternatives=word_alts,
             )
+            override = spec["override"]
             incomplete_flag = (
                 bool(override["incomplete_sentence"])
                 if (override is not None and "incomplete_sentence" in override)
                 else _is_incomplete_sentence(raw_text, spec["forced_split"])
             )
 
-            # Extract acoustic prosody + spectral features (reuse cached pre_prosody when available)
             word_count = len(re.findall(r"[a-zA-Z0-9']+", raw_text))
-            cached_prosody = spec.get("pre_prosody")
-            if cached_prosody is not None:
-                prosody_feats = cached_prosody
-            else:
-                prosody_feats = extract_prosody(
-                    turn_audio,
-                    sample_rate=sr,
-                    config=prosody_cfg,
-                )
+            prosody_feats = spec.get("pre_prosody") or extract_prosody(
+                turn_audio, sample_rate=sr, config=prosody_cfg
+            )
             if prosody_feats.acoustic_snr_db is None:
                 egemaps = extract_egemaps_spectral_features(turn_audio, sample_rate=sr)
                 prosody_feats.acoustic_snr_db = egemaps.get("acoustic_snr_db")
 
-            # Compute pre-word hesitation pauses (> 400 ms) from WordTimestamp gaps
             word_gaps_ms = [
                 max(0.0, (float(word_objs[wi].start) - float(word_objs[wi - 1].end)) * 1000.0)
                 for wi in range(1, len(word_objs))
@@ -1278,7 +1405,6 @@ class DCESessionStore:
             max_pre_word_pause_ms = max(word_gaps_ms) if word_gaps_ms else None
             hesitation_pause_count = len(hesitation_gaps_ms)
 
-            # Compute Q&A response latency if this turn answers a preceding question
             resp_lat_open: Optional[float] = None
             resp_lat_closed: Optional[float] = None
             curr_turn_start_sec = s_idx / float(sr)
@@ -1293,9 +1419,11 @@ class DCESessionStore:
                 prev_q_end_sec = None
 
             if raw_text.endswith("?") or speaker_id == "Q_ASKER":
-                prev_q_end_sec = curr_turn_start_sec + (float(word_objs[-1].end) if word_objs else (curr_turn_end_sec - curr_turn_start_sec))
+                prev_q_end_sec = curr_turn_start_sec + (
+                    float(word_objs[-1].end) if word_objs else (curr_turn_end_sec - curr_turn_start_sec)
+                )
                 first_tok = re.findall(r"[a-zA-Z']+", raw_text.lower())
-                prev_q_is_closed = bool(first_tok and first_tok[0] in _closed_q_prefixes)
+                prev_q_is_closed = bool(first_tok and first_tok[0] in closed_q_prefixes)
 
             turn_dur_ms = (end_ns - start_ns) / 1e6
             total_hes_ms = float(sum(hesitation_gaps_ms))
@@ -1309,80 +1437,14 @@ class DCESessionStore:
                 max_pre_word_pause_ms=max_pre_word_pause_ms,
                 hesitation_pause_count=hesitation_pause_count,
             )
-            turn_vision_feats = vision_feats
-            av_lag_ms: Optional[float] = None
-            av_corr: Optional[float] = None
-            if face_tracks:
-                first_len = max((len(seq) for seq in face_tracks.values()), default=0)
-                if first_len > 0:
-                    f_start = max(0, int(round((s_idx / float(sr)) * 15.0)))
-                    f_end = min(first_len, max(f_start + 1, int(round((e_idx / float(sr)) * 15.0))))
-                    hop_20ms = max(1, int(round(0.020 * sr)))
-                    n_bins = len(turn_audio) // hop_20ms
-                    turn_t0 = s_idx / float(sr)
-                    t_aud_sec = [turn_t0 + (b + 0.5) * 0.020 for b in range(n_bins)]
-                    audio_rms_env = [
-                        float(np.sqrt(np.mean(turn_audio[b * hop_20ms : (b + 1) * hop_20ms] ** 2)))
-                        for b in range(n_bins)
-                    ]
-                    is_active_speech = len(turn_audio) > 0 and float(np.sqrt(np.mean(turn_audio ** 2))) > 1e-4
-
-                    detected_faces = 0
-                    track_evals: List[Tuple[str, List[VisionFeatures], Optional[float], Optional[float], float, int]] = []
-                    for fid, track_seq in face_tracks.items():
-                        t_slice = track_seq[f_start:f_end]
-                        valid_cnt = sum(1 for v in t_slice if v.face_detected and v.quality_flag == "ok")
-                        any_detected = any(v.face_detected for v in t_slice)
-                        if any_detected:
-                            detected_faces += 1
-                        vis_pairs = [
-                            (float(f_start + offset) / 15.0, float(v.mean_lip_aperture))
-                            for offset, v in enumerate(t_slice)
-                            if v.face_detected and v.quality_flag == "ok" and v.mean_lip_aperture is not None
-                        ]
-                        lip_std = float(np.std([p[1] for p in vis_pairs])) if len(vis_pairs) >= 2 else 0.0
-                        t_lag: Optional[float] = None
-                        t_corr: Optional[float] = None
-                        if len(vis_pairs) >= 2 and n_bins >= 2:
-                            t_vis_sec = [p[0] for p in vis_pairs]
-                            lip_seq = [p[1] for p in vis_pairs]
-                            t_corr, t_lag = normalized_av_xcorr(t_vis_sec, lip_seq, t_aud_sec, audio_rms_env)
-                        track_evals.append((fid, t_slice, t_lag, t_corr, lip_std, valid_cnt))
-
-                    # Select track with highest positive lip-audio correlation (or most valid frames as fallback)
-                    pos_tracks = [te for te in track_evals if te[3] is not None and te[3] > 0.0]
-                    if pos_tracks:
-                        best_fid, best_slice, av_lag_ms, av_corr, best_lip_std, best_valid_cnt = max(
-                            pos_tracks, key=lambda te: float(te[3])
-                        )
-                    elif track_evals:
-                        best_fid, best_slice, av_lag_ms, av_corr, best_lip_std, best_valid_cnt = max(
-                            track_evals, key=lambda te: (te[5], float(te[3]) if te[3] is not None else -2.0)
-                        )
-                    else:
-                        best_fid, best_slice, best_lip_std, best_valid_cnt = "face_0", [], 0.0, 0
-
-                    # Active-Speaker Gate: reject listener/offscreen faces when >= 2 faces are present
-                    if (
-                        detected_faces >= 2
-                        and is_active_speech
-                        and (av_corr is None or av_corr < 0.12 or best_lip_std < 1e-4)
-                    ):
-                        turn_vision_feats = VisionFeatures(
-                            face_detected=True,
-                            face_id_hint=best_fid,
-                            quality_flag="listener_or_offscreen_face",
-                        )
-                    elif best_valid_cnt >= 3:
-                        turn_vision_feats = _aggregate_vision_slice(best_slice).model_copy(
-                            update={"face_id_hint": best_fid}
-                        )
-                    else:
-                        turn_vision_feats = VisionFeatures(
-                            face_detected=False,
-                            face_id_hint=best_fid,
-                            quality_flag="insufficient_frames",
-                        )
+            turn_vision_feats, av_lag_ms, av_corr = self._select_turn_vision_features(
+                face_tracks=face_tracks,
+                turn_audio=turn_audio,
+                s_idx=s_idx,
+                e_idx=e_idx,
+                sr=sr,
+                default_vision=vision_feats,
+            )
 
             turn_features = TurnFeatures(
                 turn_id=tid,
@@ -1395,7 +1457,6 @@ class DCESessionStore:
                 av_sync_lag_ms=av_lag_ms,
                 av_sync_corr=av_corr,
             )
-
             speaker_assign = spec.get("speaker_assignment") or SpeakerAssignment(
                 speaker_id=speaker_id, similarity=1.0
             )
@@ -1405,61 +1466,24 @@ class DCESessionStore:
                     new_id=speaker_id,
                 )
 
-            # Score & update BaselineStore (k_mu = shrinkage_k, default 0.0)
             feature_scores = baseline_store.score_and_update_turn(
                 speaker_id=speaker_id,
                 turn_features=turn_features,
                 word_count=word_count if word_count > 0 else None,
             )
-            # Exclude non-discriminative neutral fillers from diluting Mahalanobis degrees_of_freedom
-            maha_scores = {
-                k: v
-                for k, v in feature_scores.items()
-                if k not in ("loudness_db", "au01_inner_brow_raise", "au25_lips_part")
-            }
-            f0_prior = baseline_store.priors.get("f0_semitone_sd")
-            f0_fs = maha_scores.get("f0_semitone_sd")
-            if (
-                f0_prior is not None
-                and f0_prior.stress_polarity == -1
-                and f0_fs is not None
-                and f0_fs.z_score is not None
-                and f0_fs.z_score > 0.0
-            ):
-                maha_scores["f0_semitone_sd"] = f0_fs.model_copy(update={"z_score": 0.0})
-            for lat_feat in ("response_latency_open", "response_latency_closed"):
-                lat_prior = baseline_store.priors.get(lat_feat)
-                lat_fs = maha_scores.get(lat_feat)
-                if (
-                    lat_prior is not None
-                    and lat_prior.stress_polarity == 1
-                    and lat_fs is not None
-                    and lat_fs.z_score is not None
-                    and lat_fs.z_score < 0.0
-                ):
-                    maha_scores[lat_feat] = lat_fs.model_copy(update={"z_score": 0.0})
-
-            maha_res = compute_mahalanobis(
-                feature_scores=maha_scores,
+            maha_res = score_mahalanobis_with_polarity(
+                feature_scores=feature_scores,
                 correlation_matrix=corr_matrix,
                 feature_order=feature_order,
                 priors=baseline_store.priors,
-                reg_lambda=maha_cfg.reg_lambda,
-                eig_floor=maha_cfg.eig_floor,
-                cond_limit=maha_cfg.cond_limit,
-                tail_score_threshold=maha_cfg.tail_score_threshold,
-                tension_z_threshold=maha_cfg.tension_z_threshold,
-                hnr_tension_z_threshold=maha_cfg.hnr_tension_z_threshold,
-                calm_z_threshold=maha_cfg.calm_z_threshold,
+                config=maha_cfg,
             )
-
             phys_expl = generate_physical_explanation(
                 direction_label=maha_res.direction_label,
                 evaluated_features=maha_res.evaluated_features,
                 feature_z_scores=maha_res.feature_z_scores,
                 vocal_tension_flag=maha_res.vocal_tension_flag,
             )
-
             transcript_obj = TurnTranscript(
                 turn_id=tid,
                 speaker_id=speaker_id,
@@ -1489,7 +1513,6 @@ class DCESessionStore:
                 speaker_assignment_obj=speaker_assign,
             )
             turn_order.append(tid)
-
             firewall_turns_out.append(
                 {
                     "turn_id": tid,
@@ -1539,9 +1562,6 @@ class DCESessionStore:
                 "then call dce_submit_verdicts."
             ),
         }
-        # Hard Neuro-Symbolic Firewall invariant check on response keys and metadata
-        # (exclude spoken transcript text so natural speech containing words like
-        # "stress", "blink", or "anomaly" does not trigger a false firewall block).
         sanitized_for_firewall = {
             **response,
             "turns": [
@@ -2005,8 +2025,9 @@ def run_stdio_server(store: Optional[DCESessionStore] = None) -> None:
         mcp_fd = os.dup(stdout_fd)
         os.dup2(stderr_fd, stdout_fd)
         mcp_binary_out = os.fdopen(mcp_fd, "wb", buffering=0)
-    except Exception:
+    except (AttributeError, OSError, io.UnsupportedOperation) as exc:
         # Fallback for in-memory StringIO tests without fileno()
+        logger.debug("Using text stdout fallback for MCP server: %s", exc)
         mcp_text_out = sys.stdout
 
     sys.stdout = sys.stderr

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -33,6 +34,8 @@ from dce.schemas import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 TEST_JSON = REPO_ROOT / "dataset" / "Werewolf-Among-Us" / "Youtube" / "split" / "test.json"
 VIDEOS_DIR = REPO_ROOT / "dataset" / "Werewolf-Among-Us" / "Youtube" / "videos"
 OUT_PATH = REPO_ROOT / "benchmarks" / "results" / "werewolf_full_games_scores.json"
@@ -70,20 +73,7 @@ def _find_video(yt_id: str, video_name: str) -> Optional[Path]:
     return None
 
 
-def _compute_metrics(preds: List[bool], gts: List[bool]) -> Dict[str, Any]:
-    tp = sum(1 for p, g in zip(preds, gts) if p and g)
-    fp = sum(1 for p, g in zip(preds, gts) if p and not g)
-    tn = sum(1 for p, g in zip(preds, gts) if not p and not g)
-    fn = sum(1 for p, g in zip(preds, gts) if not p and g)
-    prec = tp / max(tp + fp, 1)
-    rec = tp / max(tp + fn, 1)
-    f1 = (2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0.0 else 0.0
-    acc = (tp + tn) / max(len(gts), 1)
-    return {
-        "n": len(gts), "tp": tp, "fp": fp, "tn": tn, "fn": fn,
-        "precision": round(prec, 4), "recall": round(rec, 4),
-        "f1": round(f1, 4), "accuracy": round(acc, 4),
-    }
+from benchmarks._metrics import compute_binary_metrics as _compute_metrics
 
 
 def evaluate_full_games(n_games: int = 6) -> Dict[str, Any]:

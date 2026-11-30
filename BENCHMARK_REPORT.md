@@ -9,7 +9,7 @@
 
 | ส่วนทดสอบ | เมตริกหลักที่ได้จริง | สรุปสถานะการใช้งานจริง |
 |---|---|---|
-| **1. Unit & Integration (`pytest`)** | **172 / 172 ผ่าน (100%)** (`python -m pytest -q`, `21.16s`) | **พร้อมใช้งาน** — State machine, math core, VAD, MCP firewall, CUDA acceleration, production-hardening และ AST anti-stub ผ่านครบ |
+| **1. Unit & Integration (`pytest`)** | **180 / 180 ผ่าน (100%)** (`python -m pytest -q`, `19.85s`) | **พร้อมใช้งาน** — State machine, math core, VAD, MCP firewall, CUDA acceleration, production-hardening และ AST anti-stub ผ่านครบ |
 | **2. เกราะกันเสียงพัง (Audio Stress Test)** | VoIP/Zoom spoofed SNR ถูกจับ **10/10 (100%)** และปิด jitter/shimmer **10/10**; Reverb 0.8s ถูก flag **4/10**; 50 Hz hum @20 dB SNR `art_rate` คงที่ `3.33` | **ใช้งานได้จริง** — แต่ที่ SNR 5 dB ยังเกิด pitch octave-jump (`f0_sd` พุ่งจาก `1.12` -> `5.19`) แม้ ceiling จะช่วยตัด jitter/shimmer ออก 8/10 คลิป |
 | **3. จับคำพูดขัดแย้ง (DECODE 100 คู่ — v2)** | Stage 1 (`thr=0.72` + clause splitting + Turn-0) Recall **96.0%** (`F1=0.7218`) -> Full 2-Stage **Acc = 97.0%, F1 = 0.9691** (`TP=47, FP=0, TN=50, FN=3`, Precision **100%**) | **แม่นระดับใช้งานจริง** — ลด False Negative จาก 10 เหลือ 3 เคส และยังคง Precision 100% (FP=0) |
 | **4. วิดีโอผสม 24 คลิป (`RLDD Test/` + `Werewolf` 20s)** | **Overall (`n=24`):** Mode A `50.0%` (`FP=1`), Mode B **`58.3% Acc / 0.375 F1 / 75.0% Prec`**, Mode C `54.2% Acc / 0.353 F1`<br>**RLDD Test (`n=12`):** Mode B **100% Prec (`FP=0`), 66.7% Acc**; Mode A `50.0%` (`FP=1`) | **ผลหลังแก้ audit 7 จุด + 5-fold CV (`thr=1.8`)** — `RLDD Test/` Mode A FP ลดเหลือ 1/6 และ Mode B คง Precision 100% |
@@ -35,7 +35,7 @@
 
 ### 2.1 ผลรัน Automated Test Suite
 - คำสั่ง: `python -m pytest -vv` / `python -m pytest -q`
-- ผลลัพธ์ล่าสุด: **172 passed, 0 failed** (`21.16s`, รวม regression tests ใน `tests/test_production_hardening.py`, `tests/test_cuda_acceleration.py` และ `test_mcp_ingest_media_allows_spoken_firewall_words`)
+- ผลลัพธ์ล่าสุด: **180 passed, 0 failed** (`19.85s`, รวม regression tests ใน `tests/test_production_hardening.py`, `tests/test_cuda_acceleration.py`, `tests/test_tech_debt_hardening.py` และ `test_mcp_ingest_media_allows_spoken_firewall_words`)
 
 ### 2.2 ผลทดสอบการเสื่อมสภาพของเสียง (10 คลิปเสียงพูดสะอาด RAVDESS Actors 01–10)
 รันผ่านสคริปต์ `benchmarks/run_audio_robustness.py` (ใช้เวลา 3.785 วินาที):

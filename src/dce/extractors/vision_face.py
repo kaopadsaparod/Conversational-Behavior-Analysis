@@ -39,8 +39,8 @@ def clear_face_landmarker_cache() -> None:
             if callable(close_fn):
                 try:
                     close_fn()
-                except Exception:
-                    pass
+                except (RuntimeError, OSError) as exc:
+                    logger.debug("Ignoring FaceLandmarker close error: %s", exc)
         _IMAGE_LANDMARKER_CACHE.clear()
 
 
@@ -98,7 +98,8 @@ def _euler_from_transformation_matrix(matrix_4x4: Any) -> Optional[Tuple[float, 
         if not (math.isfinite(pitch) and math.isfinite(yaw) and math.isfinite(roll)):
             return None
         return pitch, yaw, roll
-    except Exception:
+    except (ImportError, ValueError, TypeError, ArithmeticError) as exc:
+        logger.debug("Transformation matrix Euler extraction failed: %s", exc)
         return None
 
 
@@ -503,6 +504,366 @@ def _build_vision_features_from_landmarks(
     )
 
 
+def aggregate_vision_sequence(
+    seq_slice: Sequence[VisionFeatures],
+    min_valid_frames: int = 1,
+) -> VisionFeatures:
+    """Aggregate a slice of per-frame VisionFeatures into a turn-level summary."""
+    valid_vis = [v for v in seq_slice if v.face_detected and v.quality_flag == "ok"]
+    if len(valid_vis) < min_valid_frames:
+        if any(v.quality_flag == "extreme_head_pose" for v in seq_slice):
+            return VisionFeatures(face_detected=True, quality_flag="extreme_head_pose")
+        if min_valid_frames > 1:
+            return VisionFeatures(face_detected=False, quality_flag="insufficient_frames")
+        return VisionFeatures(face_detected=False, quality_flag="no_face")
+
+    blink_rates = [v.blink_rate_per_min for v in valid_vis if v.blink_rate_per_min is not None]
+    lip_apts = [v.mean_lip_aperture for v in valid_vis if v.mean_lip_aperture is not None]
+    yaws = [v.head_pose_yaw_deg for v in valid_vis if v.head_pose_yaw_deg is not None]
+    pitches = [v.head_pose_pitch_deg for v in valid_vis if v.head_pose_pitch_deg is not None]
+    rolls = [v.head_pose_roll_deg for v in valid_vis if v.head_pose_roll_deg is not None]
+    frontal_vis = [
+        v for v in valid_vis if v.head_pose_yaw_deg is None or abs(v.head_pose_yaw_deg) <= 20.0
+    ]
+    gaze_hs = [v.eye_gaze_horizontal for v in frontal_vis if v.eye_gaze_horizontal is not None]
+    gaze_vs = [v.eye_gaze_vertical for v in frontal_vis if v.eye_gaze_vertical is not None]
+
+    agg_aus: Dict[str, float] = {}
+    for au_key in (
+        "AU01_inner_brow_raise",
+        "AU04_brow_lowerer",
+        "AU12_lip_corner_puller",
+        "AU25_lips_part",
+    ):
+        au_vals = [v.action_units[au_key] for v in frontal_vis if au_key in v.action_units]
+        if au_vals:
+            agg_aus[au_key] = float(np.mean(au_vals))
+
+    if yaws or lip_apts or blink_rates or agg_aus or gaze_hs:
+        return VisionFeatures(
+            face_detected=True,
+            blink_rate_per_min=float(np.mean(blink_rates)) if blink_rates else None,
+            mean_lip_aperture=float(np.mean(lip_apts)) if lip_apts else None,
+            head_pose_yaw_deg=float(np.mean(yaws)) if yaws else None,
+            head_pose_pitch_deg=float(np.mean(pitches)) if pitches else None,
+            head_pose_roll_deg=float(np.mean(rolls)) if rolls else None,
+            eye_gaze_horizontal=float(np.mean(gaze_hs)) if gaze_hs else None,
+            eye_gaze_vertical=float(np.mean(gaze_vs)) if gaze_vs else None,
+            action_units=agg_aus,
+            quality_flag="ok",
+        )
+    if any(v.quality_flag == "extreme_head_pose" for v in seq_slice):
+        return VisionFeatures(face_detected=True, quality_flag="extreme_head_pose")
+    return VisionFeatures(face_detected=False, quality_flag="no_face")
+
+
+def _prepare_srgb_frame(raw_frame: np.ndarray) -> np.ndarray:
+    """Normalize a 2D/3D frame array into contiguous uint8 RGB."""
+    frame = np.stack([raw_frame, raw_frame, raw_frame], axis=-1) if raw_frame.ndim == 2 else raw_frame
+    if frame.dtype != np.uint8:
+        frame = np.clip(frame, 0, 255).astype(np.uint8)
+    return np.ascontiguousarray(frame)
+
+
+def _probe_max_faces(
+    mp_module: Any,
+    model_path: Path,
+    frames_rgb: Sequence[np.ndarray],
+    eff_max_faces: int,
+    min_luma: float,
+) -> int:
+    """Probe up to 6 valid frames in IMAGE mode to avoid multi-face overhead on 1-face clips."""
+    valid_indices = [
+        i
+        for i, rf in enumerate(frames_rgb)
+        if rf is not None and rf.size > 0 and float(np.mean(rf)) >= min_luma
+    ]
+    if not valid_indices:
+        return 1
+    if len(valid_indices) <= 6:
+        probe_indices = valid_indices
+    else:
+        sample_pos = np.linspace(0, len(valid_indices) - 1, num=6, dtype=int)
+        probe_indices = [valid_indices[int(p)] for p in sample_pos]
+
+    probe_landmarker = _get_image_face_landmarker(mp_module, model_path, num_faces=eff_max_faces)
+    max_probe_faces = 0
+    for p_idx in probe_indices:
+        p_frame = _prepare_srgb_frame(frames_rgb[p_idx])
+        mp_probe = mp_module.Image(image_format=mp_module.ImageFormat.SRGB, data=p_frame)
+        probe_res = probe_landmarker.detect(mp_probe)
+        n_det = len(getattr(probe_res, "face_landmarks", None) or [])
+        if n_det > max_probe_faces:
+            max_probe_faces = n_det
+        if max_probe_faces >= 2:
+            return eff_max_faces
+    return eff_max_faces if max_probe_faces >= 2 else 1
+
+
+def _extract_face_features_with_blink(
+    landmarks: Sequence[Any],
+    blendshapes: Optional[Sequence[Any]],
+    transform_matrix: Any,
+    image_width: int,
+    image_height: int,
+    ear_blink_threshold: float,
+    max_head_pose_deg: float,
+    max_pitch_deg: float,
+    valid_flags: List[bool],
+    blink_onsets: List[int],
+    prev_blinking: bool,
+    eff_fps: float,
+    win_frames: int,
+    face_id_hint: Optional[str] = None,
+) -> Tuple[VisionFeatures, bool]:
+    """Build VisionFeatures from landmarks and update sliding-window blink rate."""
+    coords = np.array([[lm.x * image_width, lm.y * image_height] for lm in landmarks], dtype=np.float64)
+    blendshapes_map = (
+        {
+            str(b.category_name): float(b.score)
+            for b in blendshapes
+            if getattr(b, "category_name", None)
+        }
+        if blendshapes
+        else {}
+    )
+    vf = _build_vision_features_from_landmarks(
+        coords=coords,
+        image_width=image_width,
+        image_height=image_height,
+        ear_blink_threshold=ear_blink_threshold,
+        max_head_pose_deg=max_head_pose_deg,
+        max_pitch_deg=max_pitch_deg,
+        blendshapes_map=blendshapes_map,
+        transform_matrix=transform_matrix,
+    )
+    if face_id_hint is not None:
+        vf = vf.model_copy(update={"face_id_hint": face_id_hint})
+
+    is_valid = vf.quality_flag == "ok"
+    onset = 0
+    next_prev_blinking = prev_blinking
+    if is_valid:
+        is_blinking = vf.action_units.get("AU45_blink", 0.0) >= 0.5
+        if is_blinking and not prev_blinking:
+            onset = 1
+        next_prev_blinking = is_blinking
+    valid_flags.append(is_valid)
+    blink_onsets.append(onset)
+    if is_valid:
+        lo = max(0, len(valid_flags) - win_frames)
+        win_valid = sum(valid_flags[lo:])
+        win_valid_sec = float(win_valid) / eff_fps
+        if win_valid_sec >= 6.0:
+            win_blinks = sum(blink_onsets[lo:])
+            vf = vf.model_copy(
+                update={"blink_rate_per_min": float(win_blinks) / (win_valid_sec / 60.0)}
+            )
+    return vf, next_prev_blinking
+
+
+def _extract_single_face_sequence(
+    mp_module: Any,
+    options: Any,
+    frames_rgb: Sequence[np.ndarray],
+    eff_fps: float,
+    step_ms: int,
+    win_frames: int,
+    ear_blink_threshold: float,
+    max_head_pose_deg: float,
+    max_pitch_deg: float,
+    min_luma: float,
+) -> List[VisionFeatures]:
+    """Run single-face RunningMode.VIDEO extraction across frames."""
+    vision = mp_module.tasks.vision
+    out_features: List[VisionFeatures] = []
+    valid_flags: List[bool] = []
+    blink_onsets: List[int] = []
+    prev_blinking = False
+
+    with vision.FaceLandmarker.create_from_options(options) as landmarker:
+        for idx, raw_frame in enumerate(frames_rgb):
+            if raw_frame is None or raw_frame.size == 0:
+                out_features.append(VisionFeatures(face_detected=False, quality_flag="empty_frame"))
+                valid_flags.append(False)
+                blink_onsets.append(0)
+                continue
+            if float(np.mean(raw_frame)) < min_luma:
+                out_features.append(
+                    VisionFeatures(face_detected=False, low_light_flag=True, quality_flag="low_light")
+                )
+                valid_flags.append(False)
+                blink_onsets.append(0)
+                continue
+
+            frame = _prepare_srgb_frame(raw_frame)
+            h, w = frame.shape[:2]
+            mp_image = mp_module.Image(image_format=mp_module.ImageFormat.SRGB, data=frame)
+            results = landmarker.detect_for_video(mp_image, idx * step_ms)
+            if not getattr(results, "face_landmarks", None):
+                out_features.append(VisionFeatures(face_detected=False, quality_flag="no_face"))
+                valid_flags.append(False)
+                blink_onsets.append(0)
+                continue
+
+            bs = results.face_blendshapes[0] if getattr(results, "face_blendshapes", None) else None
+            tm = (
+                results.facial_transformation_matrixes[0]
+                if getattr(results, "facial_transformation_matrixes", None)
+                else None
+            )
+            vf, prev_blinking = _extract_face_features_with_blink(
+                landmarks=results.face_landmarks[0],
+                blendshapes=bs,
+                transform_matrix=tm,
+                image_width=w,
+                image_height=h,
+                ear_blink_threshold=ear_blink_threshold,
+                max_head_pose_deg=max_head_pose_deg,
+                max_pitch_deg=max_pitch_deg,
+                valid_flags=valid_flags,
+                blink_onsets=blink_onsets,
+                prev_blinking=prev_blinking,
+                eff_fps=eff_fps,
+                win_frames=win_frames,
+            )
+            out_features.append(vf)
+
+    return out_features
+
+
+def _extract_multi_face_tracks(
+    mp_module: Any,
+    options: Any,
+    frames_rgb: Sequence[np.ndarray],
+    eff_max_faces: int,
+    eff_fps: float,
+    step_ms: int,
+    win_frames: int,
+    ear_blink_threshold: float,
+    max_head_pose_deg: float,
+    max_pitch_deg: float,
+    min_luma: float,
+) -> Dict[str, List[VisionFeatures]]:
+    """Run multi-face RunningMode.VIDEO extraction grouped by horizontal spatial center."""
+    vision = mp_module.tasks.vision
+    n_frames = len(frames_rgb)
+    track_centers: Dict[str, float] = {}
+    track_features: Dict[str, List[VisionFeatures]] = {}
+    track_valid_flags: Dict[str, List[bool]] = {}
+    track_blink_onsets: Dict[str, List[int]] = {}
+    track_prev_blinking: Dict[str, bool] = {}
+
+    def _ensure_track(fid: str, cx: float, frame_idx: int) -> None:
+        if fid not in track_features:
+            track_centers[fid] = cx
+            track_features[fid] = [
+                VisionFeatures(face_detected=False, face_id_hint=fid, quality_flag="no_face")
+                for _ in range(frame_idx)
+            ]
+            track_valid_flags[fid] = [False] * frame_idx
+            track_blink_onsets[fid] = [0] * frame_idx
+            track_prev_blinking[fid] = False
+
+    def _append_missing(quality_flag: str, low_light: bool = False) -> None:
+        for fid in track_features:
+            track_features[fid].append(
+                VisionFeatures(
+                    face_detected=False,
+                    face_id_hint=fid,
+                    low_light_flag=low_light,
+                    quality_flag=quality_flag,
+                )
+            )
+            track_valid_flags[fid].append(False)
+            track_blink_onsets[fid].append(0)
+
+    with vision.FaceLandmarker.create_from_options(options) as landmarker:
+        for idx, raw_frame in enumerate(frames_rgb):
+            if raw_frame is None or raw_frame.size == 0:
+                _append_missing("empty_frame")
+                continue
+            if float(np.mean(raw_frame)) < min_luma:
+                _append_missing("low_light", low_light=True)
+                continue
+
+            frame = _prepare_srgb_frame(raw_frame)
+            h, w = frame.shape[:2]
+            mp_image = mp_module.Image(image_format=mp_module.ImageFormat.SRGB, data=frame)
+            results = landmarker.detect_for_video(mp_image, idx * step_ms)
+            faces_lms = getattr(results, "face_landmarks", None) or []
+            faces_bs = getattr(results, "face_blendshapes", None) or []
+            faces_tm = getattr(results, "facial_transformation_matrixes", None) or []
+
+            detections: List[Tuple[float, int]] = [
+                (float(np.mean([lm.x for lm in lms])) if lms else 0.5, f_i)
+                for f_i, lms in enumerate(faces_lms[:eff_max_faces])
+            ]
+            assigned_tracks: Dict[str, int] = {}
+            used_f_indices: set[int] = set()
+
+            if track_centers and detections:
+                pairs = sorted(
+                    (abs(cx - t_cx), fid, f_i)
+                    for fid, t_cx in track_centers.items()
+                    for cx, f_i in detections
+                )
+                for dist, fid, f_i in pairs:
+                    if fid not in assigned_tracks and f_i not in used_f_indices and dist <= 0.22:
+                        assigned_tracks[fid] = f_i
+                        used_f_indices.add(f_i)
+
+            for cx, f_i in detections:
+                if f_i in used_f_indices:
+                    continue
+                if len(track_features) < eff_max_faces:
+                    new_fid = f"face_{len(track_features)}"
+                    _ensure_track(new_fid, cx, idx)
+                    assigned_tracks[new_fid] = f_i
+                    used_f_indices.add(f_i)
+
+            for fid in list(track_features.keys()):
+                if fid not in assigned_tracks:
+                    track_features[fid].append(
+                        VisionFeatures(face_detected=False, face_id_hint=fid, quality_flag="no_face")
+                    )
+                    track_valid_flags[fid].append(False)
+                    track_blink_onsets[fid].append(0)
+                    continue
+
+                f_i = assigned_tracks[fid]
+                lms = faces_lms[f_i]
+                cx = float(np.mean([lm.x for lm in lms])) if lms else track_centers[fid]
+                track_centers[fid] = 0.8 * track_centers[fid] + 0.2 * cx
+
+                vf, track_prev_blinking[fid] = _extract_face_features_with_blink(
+                    landmarks=lms,
+                    blendshapes=faces_bs[f_i] if f_i < len(faces_bs) else None,
+                    transform_matrix=faces_tm[f_i] if f_i < len(faces_tm) else None,
+                    image_width=w,
+                    image_height=h,
+                    ear_blink_threshold=ear_blink_threshold,
+                    max_head_pose_deg=max_head_pose_deg,
+                    max_pitch_deg=max_pitch_deg,
+                    valid_flags=track_valid_flags[fid],
+                    blink_onsets=track_blink_onsets[fid],
+                    prev_blinking=track_prev_blinking[fid],
+                    eff_fps=eff_fps,
+                    win_frames=win_frames,
+                    face_id_hint=fid,
+                )
+                track_features[fid].append(vf)
+
+    if not track_features:
+        return {
+            "face_0": [
+                VisionFeatures(face_detected=False, face_id_hint="face_0", quality_flag="no_face")
+                for _ in range(n_frames)
+            ]
+        }
+    return track_features
+
+
 def extract_vision_sequence(
     frames_rgb: Sequence[np.ndarray],
     fps: float = 15.0,
@@ -556,46 +917,14 @@ def extract_vision_sequence(
 
     model_path = ensure_face_landmarker_model()
     vision = mp.tasks.vision
+    run_num_faces = (
+        _probe_max_faces(mp, model_path, frames_rgb, eff_max_faces, min_luma)
+        if eff_max_faces > 1
+        else 1
+    )
 
-    # Adaptive Face Probing: when max_faces > 1, probe up to 6 evenly spaced valid frames
-    # using stateless IMAGE mode. If <= 1 face is ever detected, downgrade full VIDEO pass
-    # to num_faces=1 (~3x faster on single-subject clips like courtroom testimony) while
-    # preserving the Dict[str, List[VisionFeatures]] return contract.
-    run_num_faces = eff_max_faces
-    if eff_max_faces > 1:
-        valid_indices = [
-            i
-            for i, rf in enumerate(frames_rgb)
-            if rf is not None and rf.size > 0 and float(np.mean(rf)) >= min_luma
-        ]
-        if valid_indices:
-            if len(valid_indices) <= 6:
-                probe_indices = valid_indices
-            else:
-                sample_pos = np.linspace(0, len(valid_indices) - 1, num=6, dtype=int)
-                probe_indices = [valid_indices[int(p)] for p in sample_pos]
-            probe_landmarker = _get_image_face_landmarker(mp, model_path, num_faces=eff_max_faces)
-            max_probe_faces = 0
-            for p_idx in probe_indices:
-                rf = frames_rgb[p_idx]
-                p_frame = np.stack([rf, rf, rf], axis=-1) if rf.ndim == 2 else rf
-                if p_frame.dtype != np.uint8:
-                    p_frame = np.clip(p_frame, 0, 255).astype(np.uint8)
-                mp_probe = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(p_frame))
-                probe_res = probe_landmarker.detect(mp_probe)
-                n_det = len(getattr(probe_res, "face_landmarks", None) or [])
-                if n_det > max_probe_faces:
-                    max_probe_faces = n_det
-                if max_probe_faces >= 2:
-                    break
-            if max_probe_faces <= 1:
-                run_num_faces = 1
-        else:
-            run_num_faces = 1
-
-    base_options = mp.tasks.BaseOptions(model_asset_path=str(model_path))
     options = vision.FaceLandmarkerOptions(
-        base_options=base_options,
+        base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)),
         running_mode=vision.RunningMode.VIDEO,
         num_faces=run_num_faces,
         min_face_detection_confidence=0.5,
@@ -609,234 +938,34 @@ def extract_vision_sequence(
     win_frames = max(1, int(round(10.0 * eff_fps)))
 
     if run_num_faces == 1:
-        out_features: List[VisionFeatures] = []
-        valid_flags: List[bool] = []
-        blink_onsets: List[int] = []
-        prev_blinking = False
-
-        with vision.FaceLandmarker.create_from_options(options) as landmarker:
-            for idx, raw_frame in enumerate(frames_rgb):
-                if raw_frame is None or raw_frame.size == 0:
-                    out_features.append(VisionFeatures(face_detected=False, quality_flag="empty_frame"))
-                    valid_flags.append(False)
-                    blink_onsets.append(0)
-                    continue
-                if float(np.mean(raw_frame)) < min_luma:
-                    out_features.append(
-                        VisionFeatures(face_detected=False, low_light_flag=True, quality_flag="low_light")
-                    )
-                    valid_flags.append(False)
-                    blink_onsets.append(0)
-                    continue
-
-                frame = np.stack([raw_frame, raw_frame, raw_frame], axis=-1) if raw_frame.ndim == 2 else raw_frame
-                if frame.dtype != np.uint8:
-                    frame = np.clip(frame, 0, 255).astype(np.uint8)
-                h, w = frame.shape[:2]
-                mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(frame))
-                results = landmarker.detect_for_video(mp_image, idx * step_ms)
-                if not getattr(results, "face_landmarks", None):
-                    out_features.append(VisionFeatures(face_detected=False, quality_flag="no_face"))
-                    valid_flags.append(False)
-                    blink_onsets.append(0)
-                    continue
-
-                coords = np.array([[lm.x * w, lm.y * h] for lm in results.face_landmarks[0]], dtype=np.float64)
-                blendshapes_map = (
-                    {
-                        str(b.category_name): float(b.score)
-                        for b in results.face_blendshapes[0]
-                        if getattr(b, "category_name", None)
-                    }
-                    if getattr(results, "face_blendshapes", None)
-                    else {}
-                )
-                transform_matrix = (
-                    results.facial_transformation_matrixes[0]
-                    if getattr(results, "facial_transformation_matrixes", None)
-                    else None
-                )
-                vf = _build_vision_features_from_landmarks(
-                    coords=coords,
-                    image_width=w,
-                    image_height=h,
-                    ear_blink_threshold=ear_blink_threshold,
-                    max_head_pose_deg=max_head_pose_deg,
-                    max_pitch_deg=max_pitch_deg,
-                    blendshapes_map=blendshapes_map,
-                    transform_matrix=transform_matrix,
-                )
-                is_valid = vf.quality_flag == "ok"
-                onset = 0
-                if is_valid:
-                    is_blinking = vf.action_units.get("AU45_blink", 0.0) >= 0.5
-                    if is_blinking and not prev_blinking:
-                        onset = 1
-                    prev_blinking = is_blinking
-                valid_flags.append(is_valid)
-                blink_onsets.append(onset)
-                if is_valid:
-                    lo = max(0, len(valid_flags) - win_frames)
-                    win_valid = sum(valid_flags[lo:])
-                    win_valid_sec = float(win_valid) / eff_fps
-                    if win_valid_sec >= 6.0:
-                        win_blinks = sum(blink_onsets[lo:])
-                        vf = vf.model_copy(update={"blink_rate_per_min": float(win_blinks) / (win_valid_sec / 60.0)})
-                out_features.append(vf)
-
+        out_features = _extract_single_face_sequence(
+            mp_module=mp,
+            options=options,
+            frames_rgb=frames_rgb,
+            eff_fps=eff_fps,
+            step_ms=step_ms,
+            win_frames=win_frames,
+            ear_blink_threshold=ear_blink_threshold,
+            max_head_pose_deg=max_head_pose_deg,
+            max_pitch_deg=max_pitch_deg,
+            min_luma=min_luma,
+        )
         if eff_max_faces == 1:
             return out_features
         return {
             "face_0": [v.model_copy(update={"face_id_hint": "face_0"}) for v in out_features]
         }
 
-    # Multi-face tracking grouped by horizontal spatial center (up to eff_max_faces)
-    n_frames = len(frames_rgb)
-    track_centers: Dict[str, float] = {}
-    track_features: Dict[str, List[VisionFeatures]] = {}
-    track_valid_flags: Dict[str, List[bool]] = {}
-    track_blink_onsets: Dict[str, List[int]] = {}
-    track_prev_blinking: Dict[str, bool] = {}
-
-    def _ensure_track(fid: str, cx: float, frame_idx: int) -> None:
-        if fid not in track_features:
-            track_centers[fid] = cx
-            track_features[fid] = [
-                VisionFeatures(face_detected=False, face_id_hint=fid, quality_flag="no_face")
-                for _ in range(frame_idx)
-            ]
-            track_valid_flags[fid] = [False] * frame_idx
-            track_blink_onsets[fid] = [0] * frame_idx
-            track_prev_blinking[fid] = False
-
-    with vision.FaceLandmarker.create_from_options(options) as landmarker:
-        for idx, raw_frame in enumerate(frames_rgb):
-            if raw_frame is None or raw_frame.size == 0:
-                for fid in track_features:
-                    track_features[fid].append(
-                        VisionFeatures(face_detected=False, face_id_hint=fid, quality_flag="empty_frame")
-                    )
-                    track_valid_flags[fid].append(False)
-                    track_blink_onsets[fid].append(0)
-                continue
-            if float(np.mean(raw_frame)) < min_luma:
-                for fid in track_features:
-                    track_features[fid].append(
-                        VisionFeatures(
-                            face_detected=False,
-                            face_id_hint=fid,
-                            low_light_flag=True,
-                            quality_flag="low_light",
-                        )
-                    )
-                    track_valid_flags[fid].append(False)
-                    track_blink_onsets[fid].append(0)
-                continue
-
-            frame = np.stack([raw_frame, raw_frame, raw_frame], axis=-1) if raw_frame.ndim == 2 else raw_frame
-            if frame.dtype != np.uint8:
-                frame = np.clip(frame, 0, 255).astype(np.uint8)
-            h, w = frame.shape[:2]
-            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(frame))
-            results = landmarker.detect_for_video(mp_image, idx * step_ms)
-            faces_lms = getattr(results, "face_landmarks", None) or []
-            faces_bs = getattr(results, "face_blendshapes", None) or []
-            faces_tm = getattr(results, "facial_transformation_matrixes", None) or []
-
-            # Compute horizontal spatial center for each detected face
-            detections: List[Tuple[float, int]] = []
-            for f_i, lms in enumerate(faces_lms[:eff_max_faces]):
-                cx = float(np.mean([lm.x for lm in lms])) if lms else 0.5
-                detections.append((cx, f_i))
-
-            assigned_tracks: Dict[str, int] = {}
-            used_f_indices: set[int] = set()
-
-            # Greedy nearest horizontal center assignment to existing tracks
-            if track_centers and detections:
-                pairs: List[Tuple[float, str, int]] = []
-                for fid, t_cx in track_centers.items():
-                    for cx, f_i in detections:
-                        pairs.append((abs(cx - t_cx), fid, f_i))
-                pairs.sort(key=lambda x: x[0])
-                for dist, fid, f_i in pairs:
-                    if fid in assigned_tracks or f_i in used_f_indices:
-                        continue
-                    if dist <= 0.22:
-                        assigned_tracks[fid] = f_i
-                        used_f_indices.add(f_i)
-
-            # Create new tracks for unassigned detections if capacity remains
-            for cx, f_i in detections:
-                if f_i in used_f_indices:
-                    continue
-                if len(track_features) < eff_max_faces:
-                    new_fid = f"face_{len(track_features)}"
-                    _ensure_track(new_fid, cx, idx)
-                    assigned_tracks[new_fid] = f_i
-                    used_f_indices.add(f_i)
-
-            for fid in list(track_features.keys()):
-                if fid not in assigned_tracks:
-                    track_features[fid].append(
-                        VisionFeatures(face_detected=False, face_id_hint=fid, quality_flag="no_face")
-                    )
-                    track_valid_flags[fid].append(False)
-                    track_blink_onsets[fid].append(0)
-                    continue
-
-                f_i = assigned_tracks[fid]
-                lms = faces_lms[f_i]
-                cx = float(np.mean([lm.x for lm in lms])) if lms else track_centers[fid]
-                track_centers[fid] = 0.8 * track_centers[fid] + 0.2 * cx
-
-                coords = np.array([[lm.x * w, lm.y * h] for lm in lms], dtype=np.float64)
-                blendshapes_map = (
-                    {
-                        str(b.category_name): float(b.score)
-                        for b in faces_bs[f_i]
-                        if getattr(b, "category_name", None)
-                    }
-                    if f_i < len(faces_bs)
-                    else {}
-                )
-                transform_matrix = faces_tm[f_i] if f_i < len(faces_tm) else None
-                vf = _build_vision_features_from_landmarks(
-                    coords=coords,
-                    image_width=w,
-                    image_height=h,
-                    ear_blink_threshold=ear_blink_threshold,
-                    max_head_pose_deg=max_head_pose_deg,
-                    max_pitch_deg=max_pitch_deg,
-                    blendshapes_map=blendshapes_map,
-                    transform_matrix=transform_matrix,
-                ).model_copy(update={"face_id_hint": fid})
-
-                is_valid = vf.quality_flag == "ok"
-                onset = 0
-                if is_valid:
-                    is_blinking = vf.action_units.get("AU45_blink", 0.0) >= 0.5
-                    if is_blinking and not track_prev_blinking[fid]:
-                        onset = 1
-                    track_prev_blinking[fid] = is_blinking
-                track_valid_flags[fid].append(is_valid)
-                track_blink_onsets[fid].append(onset)
-                if is_valid:
-                    lo = max(0, len(track_valid_flags[fid]) - win_frames)
-                    win_valid = sum(track_valid_flags[fid][lo:])
-                    win_valid_sec = float(win_valid) / eff_fps
-                    if win_valid_sec >= 6.0:
-                        win_blinks = sum(track_blink_onsets[fid][lo:])
-                        vf = vf.model_copy(
-                            update={"blink_rate_per_min": float(win_blinks) / (win_valid_sec / 60.0)}
-                        )
-                track_features[fid].append(vf)
-
-    if not track_features:
-        return {
-            "face_0": [
-                VisionFeatures(face_detected=False, face_id_hint="face_0", quality_flag="no_face")
-                for _ in range(n_frames)
-            ]
-        }
-    return track_features
+    return _extract_multi_face_tracks(
+        mp_module=mp,
+        options=options,
+        frames_rgb=frames_rgb,
+        eff_max_faces=eff_max_faces,
+        eff_fps=eff_fps,
+        step_ms=step_ms,
+        win_frames=win_frames,
+        ear_blink_threshold=ear_blink_threshold,
+        max_head_pose_deg=max_head_pose_deg,
+        max_pitch_deg=max_pitch_deg,
+        min_luma=min_luma,
+    )

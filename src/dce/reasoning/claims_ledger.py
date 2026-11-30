@@ -743,6 +743,129 @@ class ClaimsLedger:
 
         return extracted_claims
 
+    @staticmethod
+    def _norm_opt(val: Optional[str]) -> Optional[str]:
+        if val is None:
+            return None
+        cleaned = re.sub(r"\s+", " ", val.strip().lower())
+        return cleaned if cleaned else None
+
+    def _retrieve_candidate_claims(
+        self,
+        current_claim: ClaimItem,
+        candidate_prior_claims: Optional[List[ClaimItem]],
+    ) -> List[ClaimItem]:
+        """Retrieve and rank prior claims relevant to current_claim."""
+        if candidate_prior_claims is not None:
+            return sorted(
+                candidate_prior_claims,
+                key=lambda c: (c.turn_id, c.claim_id),
+                reverse=True,
+            )[: self._retrieval_top_k]
+
+        curr_entity = self.normalize_entity(current_claim.canonical_entity or current_claim.raw_subject)
+        curr_subj = self._norm_opt(current_claim.raw_subject)
+        curr_time_norm = self._norm_opt(current_claim.time_ref_normalized)
+        curr_time_raw = self._norm_opt(current_claim.time_ref_raw)
+
+        candidates = [
+            c
+            for c in self._claims.values()
+            if c.turn_id < current_claim.turn_id
+            and (
+                c.canonical_entity == curr_entity
+                or (curr_subj is not None and self._norm_opt(c.raw_subject) == curr_subj)
+                or (curr_time_norm is not None and self._norm_opt(c.time_ref_normalized) == curr_time_norm)
+                or (curr_time_raw is not None and self._norm_opt(c.time_ref_raw) == curr_time_raw)
+            )
+        ]
+        candidates.sort(key=lambda c: (c.turn_id, c.claim_id), reverse=True)
+        return candidates[: self._retrieval_top_k]
+
+    @staticmethod
+    def _build_verification_prompts(
+        current_claim: ClaimItem,
+        candidates: List[ClaimItem],
+    ) -> Tuple[str, str]:
+        """Build firewall-checked prompt and system instruction for Step B verification."""
+        candidate_lines = [
+            f"- Prior Claim [{c.claim_id}] (Turn {c.turn_id}, Speaker {c.speaker_id}): "
+            f"{c.canonical_entity} | {c.predicate} | {c.object_value} | time: {c.time_ref_raw} | "
+            f"stance: {getattr(c.polarity, 'value', c.polarity)}"
+            for c in candidates
+        ]
+        candidates_str = "\n".join(candidate_lines)
+        current_claim_str = (
+            f"{current_claim.canonical_entity} | {current_claim.predicate} | {current_claim.object_value} | "
+            f"time: {current_claim.time_ref_raw} | "
+            f"stance: {getattr(current_claim.polarity, 'value', current_claim.polarity)}"
+        )
+        framing_template = (
+            f"Target Claim [{current_claim.claim_id}] (Turn {current_claim.turn_id}, Speaker {current_claim.speaker_id}):\n"
+            "{claim_body}\n\n"
+            "Prior Claims in Ledger:\n{prior_claims_body}\n\n"
+            "Evaluate consistency between the target claim and the prior claims.\n"
+            "Distinguish carefully:\n"
+            "- CONSISTENT: compatible facts, or a natural progression where an explicit new event/time explains a state change.\n"
+            "- DIRECT_CONTRADICTION: incompatible factual claims about the same static fact, attribute, or current status.\n"
+            "- TIMELINE_SHIFT: conflicting event times/sequences or an unmotivated reversal of prior status without a coherent timeline update.\n"
+            "- UNVERIFIABLE: insufficient factual overlap to judge.\n"
+            "Return CONSISTENT, DIRECT_CONTRADICTION, TIMELINE_SHIFT, or UNVERIFIABLE. "
+            "Provide the exact prior_turn_id and prior_claim_id referenced."
+        )
+        prompt_framing = framing_template.format(
+            claim_body="<claim>",
+            prior_claims_body="<prior_claims>",
+        )
+        prompt = framing_template.format(
+            claim_body=current_claim_str,
+            prior_claims_body=candidates_str,
+        )
+        system_instruction = (
+            "You are a strict logical consistency verification auditor. Compare factual propositions. "
+            "Identify direct contradictions and distinguish genuine timeline updates from timeline contradictions/shifts."
+        )
+        assert_firewall_compliance(prompt_framing)
+        assert_firewall_compliance(system_instruction)
+        return prompt, system_instruction
+
+    def _validate_verification_response(
+        self,
+        resp: ConsistencyVerificationResponse,
+        current_claim: ClaimItem,
+        candidate_by_id: Dict[str, ClaimItem],
+    ) -> Optional[str]:
+        """Validate LLM turn_id / claim_id references; return rejection reason or None."""
+        if resp.source_turn_id != current_claim.turn_id:
+            return (
+                f"source_turn_id {resp.source_turn_id} does not match current_claim.turn_id {current_claim.turn_id}."
+            )
+        if resp.verdict in (VerdictStatus.DIRECT_CONTRADICTION, VerdictStatus.TIMELINE_SHIFT) and (
+            resp.prior_turn_id is None or resp.prior_claim_id is None
+        ):
+            return (
+                f"Verdict {resp.verdict.value} requires both prior_turn_id and prior_claim_id."
+            )
+        if resp.prior_turn_id is not None and resp.prior_turn_id not in self._claims_by_turn:
+            return f"Referenced prior turn {resp.prior_turn_id} does not exist in ledger."
+        if resp.prior_turn_id is not None and resp.prior_turn_id >= current_claim.turn_id:
+            return (
+                f"Referenced prior_turn_id {resp.prior_turn_id} is not strictly before current_claim.turn_id {current_claim.turn_id}."
+            )
+        if resp.prior_claim_id is not None and resp.prior_claim_id not in candidate_by_id:
+            return (
+                f"Referenced prior_claim_id {resp.prior_claim_id} was not in the candidates sent to LLM."
+            )
+        if (
+            resp.prior_claim_id is not None
+            and resp.prior_turn_id is not None
+            and candidate_by_id[resp.prior_claim_id].turn_id != resp.prior_turn_id
+        ):
+            return (
+                f"Referenced prior_claim_id {resp.prior_claim_id} does not belong to prior_turn_id {resp.prior_turn_id}."
+            )
+        return None
+
     def verify_consistency(
         self,
         current_claim: ClaimItem,
@@ -753,46 +876,8 @@ class ClaimsLedger:
         Validates referenced turn/claim existence against retrieved candidates, forcing
         REJECTED_INVALID_REF on invalid references, LLM_ERROR on backend failures, and
         computing dynamic conflict_scope ('self' vs 'cross_speaker').
-
-        Args:
-            current_claim: Newly extracted claim to verify.
-            candidate_prior_claims: Optional subset of prior claims to compare against.
-
-        Returns:
-            VerificationResult wrapping ConsistencyVerificationResponse and conflict_scope.
         """
-        def _norm_opt(val: Optional[str]) -> Optional[str]:
-            if val is None:
-                return None
-            cleaned = re.sub(r"\s+", " ", val.strip().lower())
-            return cleaned if cleaned else None
-
-        if candidate_prior_claims is None:
-            curr_entity = self.normalize_entity(current_claim.canonical_entity or current_claim.raw_subject)
-            curr_subj = _norm_opt(current_claim.raw_subject)
-            curr_time_norm = _norm_opt(current_claim.time_ref_normalized)
-            curr_time_raw = _norm_opt(current_claim.time_ref_raw)
-
-            candidates = [
-                c
-                for c in self._claims.values()
-                if c.turn_id < current_claim.turn_id
-                and (
-                    c.canonical_entity == curr_entity
-                    or (curr_subj is not None and _norm_opt(c.raw_subject) == curr_subj)
-                    or (curr_time_norm is not None and _norm_opt(c.time_ref_normalized) == curr_time_norm)
-                    or (curr_time_raw is not None and _norm_opt(c.time_ref_raw) == curr_time_raw)
-                )
-            ]
-            candidates.sort(key=lambda c: (c.turn_id, c.claim_id), reverse=True)
-            candidates = candidates[: self._retrieval_top_k]
-        else:
-            candidates = sorted(
-                candidate_prior_claims,
-                key=lambda c: (c.turn_id, c.claim_id),
-                reverse=True,
-            )[: self._retrieval_top_k]
-
+        candidates = self._retrieve_candidate_claims(current_claim, candidate_prior_claims)
         if not candidates:
             return VerificationResult(
                 response=ConsistencyVerificationResponse(
@@ -834,51 +919,7 @@ class ClaimsLedger:
             candidates = filtered_candidates
 
         candidate_by_id: Dict[str, ClaimItem] = {c.claim_id: c for c in candidates}
-
-        # Build prompt from separated framing and transcript-derived parts
-        candidate_lines = [
-            f"- Prior Claim [{c.claim_id}] (Turn {c.turn_id}, Speaker {c.speaker_id}): "
-            f"{c.canonical_entity} | {c.predicate} | {c.object_value} | time: {c.time_ref_raw} | "
-            f"stance: {getattr(c.polarity, 'value', c.polarity)}"
-            for c in candidates
-        ]
-        candidates_str = "\n".join(candidate_lines)
-        current_claim_str = (
-            f"{current_claim.canonical_entity} | {current_claim.predicate} | {current_claim.object_value} | "
-            f"time: {current_claim.time_ref_raw} | "
-            f"stance: {getattr(current_claim.polarity, 'value', current_claim.polarity)}"
-        )
-
-        framing_template = (
-            f"Target Claim [{current_claim.claim_id}] (Turn {current_claim.turn_id}, Speaker {current_claim.speaker_id}):\n"
-            "{claim_body}\n\n"
-            "Prior Claims in Ledger:\n{prior_claims_body}\n\n"
-            "Evaluate consistency between the target claim and the prior claims.\n"
-            "Distinguish carefully:\n"
-            "- CONSISTENT: compatible facts, or a natural progression where an explicit new event/time explains a state change.\n"
-            "- DIRECT_CONTRADICTION: incompatible factual claims about the same static fact, attribute, or current status.\n"
-            "- TIMELINE_SHIFT: conflicting event times/sequences or an unmotivated reversal of prior status without a coherent timeline update.\n"
-            "- UNVERIFIABLE: insufficient factual overlap to judge.\n"
-            "Return CONSISTENT, DIRECT_CONTRADICTION, TIMELINE_SHIFT, or UNVERIFIABLE. "
-            "Provide the exact prior_turn_id and prior_claim_id referenced."
-        )
-
-        prompt_framing = framing_template.format(
-            claim_body="<claim>",
-            prior_claims_body="<prior_claims>",
-        )
-        prompt = framing_template.format(
-            claim_body=current_claim_str,
-            prior_claims_body=candidates_str,
-        )
-
-        system_instruction = (
-            "You are a strict logical consistency verification auditor. Compare factual propositions. "
-            "Identify direct contradictions and distinguish genuine timeline updates from timeline contradictions/shifts."
-        )
-
-        assert_firewall_compliance(prompt_framing)
-        assert_firewall_compliance(system_instruction)
+        prompt, system_instruction = self._build_verification_prompts(current_claim, candidates)
 
         try:
             resp = self._llm.generate_structured(
@@ -886,38 +927,7 @@ class ClaimsLedger:
                 response_model=ConsistencyVerificationResponse,
                 system_prompt=system_instruction,
             )
-
-            # CRITICAL REF VALIDATION
-            invalid_reason: Optional[str] = None
-            if resp.source_turn_id != current_claim.turn_id:
-                invalid_reason = (
-                    f"source_turn_id {resp.source_turn_id} does not match current_claim.turn_id {current_claim.turn_id}."
-                )
-            elif resp.verdict in (VerdictStatus.DIRECT_CONTRADICTION, VerdictStatus.TIMELINE_SHIFT) and (
-                resp.prior_turn_id is None or resp.prior_claim_id is None
-            ):
-                invalid_reason = (
-                    f"Verdict {resp.verdict.value} requires both prior_turn_id and prior_claim_id."
-                )
-            elif resp.prior_turn_id is not None and resp.prior_turn_id not in self._claims_by_turn:
-                invalid_reason = f"Referenced prior turn {resp.prior_turn_id} does not exist in ledger."
-            elif resp.prior_turn_id is not None and resp.prior_turn_id >= current_claim.turn_id:
-                invalid_reason = (
-                    f"Referenced prior_turn_id {resp.prior_turn_id} is not strictly before current_claim.turn_id {current_claim.turn_id}."
-                )
-            elif resp.prior_claim_id is not None and resp.prior_claim_id not in candidate_by_id:
-                invalid_reason = (
-                    f"Referenced prior_claim_id {resp.prior_claim_id} was not in the candidates sent to LLM."
-                )
-            elif (
-                resp.prior_claim_id is not None
-                and resp.prior_turn_id is not None
-                and candidate_by_id[resp.prior_claim_id].turn_id != resp.prior_turn_id
-            ):
-                invalid_reason = (
-                    f"Referenced prior_claim_id {resp.prior_claim_id} does not belong to prior_turn_id {resp.prior_turn_id}."
-                )
-
+            invalid_reason = self._validate_verification_response(resp, current_claim, candidate_by_id)
             if invalid_reason is not None:
                 logger.warning(
                     "LLM produced invalid reference (%s). Rejecting as REJECTED_INVALID_REF.",

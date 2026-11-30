@@ -21,6 +21,7 @@ import json
 import pickle
 import random
 import shutil
+import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -31,6 +32,8 @@ import numpy as np
 from dce.mcp_server import DCESessionStore
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 RLDD_TEST_DIR = REPO_ROOT / "dataset" / "archive" / "Real-life Deception Detection Dataset With Train Test" / "Test"
 WEREWOLF_YT_DIR = REPO_ROOT / "dataset" / "Werewolf-Among-Us" / "Youtube"
 RESULTS_DIR = REPO_ROOT / "benchmarks" / "results"
@@ -266,26 +269,7 @@ def run_prepare_and_ingest(skip_prepare: bool = False) -> None:
     print(f"Prepared & ingested {len(manifest)} mixed clips in {elapsed}s")
 
 
-def _compute_metrics(preds: List[bool], gts: List[bool]) -> Dict[str, Any]:
-    tp = sum(1 for p, g in zip(preds, gts) if p and g)
-    fp = sum(1 for p, g in zip(preds, gts) if p and not g)
-    tn = sum(1 for p, g in zip(preds, gts) if not p and not g)
-    fn = sum(1 for p, g in zip(preds, gts) if not p and g)
-    prec = tp / max(tp + fp, 1)
-    rec = tp / max(tp + fn, 1)
-    f1 = (2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0.0 else 0.0
-    acc = (tp + tn) / max(len(gts), 1)
-    return {
-        "n": len(gts),
-        "tp": tp,
-        "fp": fp,
-        "tn": tn,
-        "fn": fn,
-        "precision": round(prec, 4),
-        "recall": round(rec, 4),
-        "f1": round(f1, 4),
-        "accuracy": round(acc, 4),
-    }
+from benchmarks._metrics import compute_binary_metrics as _compute_metrics
 
 
 def run_unlock_and_score() -> None:

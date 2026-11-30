@@ -53,7 +53,7 @@ python -m dce.mcp_server
 All benchmarks were run with real extractors (`faster-whisper 1.2.1`, `praat-parselmouth 0.4.7`, `mediapipe 1.2.3`, `av 19.0.2`, `cross-encoder/nli-deberta-v3-xsmall`) and blinded inputs (filenames and ground-truth labels stripped before reasoning). Detailed tables and failure analyses are in [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md).
 
 ### Unit & Integration Tests
-- `python -m pytest -q`: **172 passed in 21.16s** (including `tests/test_production_hardening.py` and `tests/test_cuda_acceleration.py`)
+- `python -m pytest -q`: **180 passed in 19.85s** (including `tests/test_production_hardening.py`, `tests/test_cuda_acceleration.py`, and `tests/test_tech_debt_hardening.py`)
 - MCP stdio cold-start (`initialize` + `tools/list`): **0.1297s** (`< 0.2s`, 5 tools)
 
 ### DECODE Contradiction Pipeline (`dev.jsonl`, 100 & 300 Balanced Samples)
@@ -124,7 +124,7 @@ Evaluated chronologically from Turn 1 to end of game with per-player `BaselineSt
 │   ├── extractors/                  # Audio (Parselmouth/Whisper) & Vision (MediaPipe)
 │   └── reasoning/                   # ClaimsLedger, NLIPreFilter, templates, LLM adapter
 ├── benchmarks/                      # Reproducible DECODE, audio stress, RLDD & Werewolf scripts
-└── tests/                           # 172 unit & integration tests
+└── tests/                           # 180 unit & integration tests
 ```
 
 ## License

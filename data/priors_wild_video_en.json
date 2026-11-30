@@ -74,7 +74,7 @@
     },
     "blink_rate_per_min": {
       "feature_name": "blink_rate_per_min",
-      "pop_median": 21.8699,
+      "pop_median": 22.9685,
       "pop_sigma": 12.0,
       "sigma_floor": 2.0,
       "max_anchor_drift": 8.0,
@@ -114,8 +114,8 @@
     },
     "au01_inner_brow_raise": {
       "feature_name": "au01_inner_brow_raise",
-      "pop_median": 0.2715,
-      "pop_sigma": 0.0312,
+      "pop_median": 0.2708,
+      "pop_sigma": 0.0307,
       "sigma_floor": 0.03,
       "max_anchor_drift": 0.06,
       "log_transform": false,
@@ -124,7 +124,7 @@
     },
     "au04_brow_lowerer": {
       "feature_name": "au04_brow_lowerer",
-      "pop_median": 0.673,
+      "pop_median": 0.674,
       "pop_sigma": 0.03,
       "sigma_floor": 0.03,
       "max_anchor_drift": 0.06,
@@ -134,8 +134,8 @@
     },
     "au12_lip_corner_puller": {
       "feature_name": "au12_lip_corner_puller",
-      "pop_median": 0.5699,
-      "pop_sigma": 0.0507,
+      "pop_median": 0.5666,
+      "pop_sigma": 0.0503,
       "sigma_floor": 0.04,
       "max_anchor_drift": 0.08,
       "log_transform": false,
@@ -144,8 +144,8 @@
     },
     "au25_lips_part": {
       "feature_name": "au25_lips_part",
-      "pop_median": 0.0552,
-      "pop_sigma": 0.0358,
+      "pop_median": 0.0555,
+      "pop_sigma": 0.0363,
       "sigma_floor": 0.03,
       "max_anchor_drift": 0.06,
       "log_transform": false,
@@ -154,7 +154,7 @@
     },
     "eye_gaze_horizontal": {
       "feature_name": "eye_gaze_horizontal",
-      "pop_median": 0.0095,
+      "pop_median": 0.0029,
       "pop_sigma": 0.08,
       "sigma_floor": 0.08,
       "max_anchor_drift": 0.16,

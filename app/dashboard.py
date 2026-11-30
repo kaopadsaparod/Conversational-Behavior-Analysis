@@ -375,7 +375,7 @@ def render_dashboard(replay_file: Optional[str] = None) -> None:
             yaxis2=dict(title="Lip Aperture", overlaying="y", side="right"),
             height=320,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     with col2:
         st.subheader(f"Mahalanobis Cognitive Load Deviation (Turn {selected_record.turn_id})")
@@ -387,7 +387,7 @@ def render_dashboard(replay_file: Optional[str] = None) -> None:
             fig_bar = go.Figure()
             fig_bar.add_trace(go.Bar(x=feats, y=z_vals, marker_color=colors))
             fig_bar.update_layout(yaxis=dict(title="Baseline Z-Score"), height=280)
-            st.plotly_chart(fig_bar, use_container_width=True)
+            st.plotly_chart(fig_bar, width="stretch")
             st.caption(
                 f"d²={mah.d_sq:.2f} | tail_p={mah.chi2_tail_score:.4f} | "
                 f"direction={mah.direction_label.value} | vocal_tension={mah.vocal_tension_flag}"
@@ -415,7 +415,7 @@ def render_dashboard(replay_file: Optional[str] = None) -> None:
 
     st.subheader("Verifiable Claims & Discourse Consistency Ledger")
     rows = build_ledger_rows(records)
-    st.dataframe(rows, use_container_width=True)
+    st.dataframe(rows, width="stretch")
 
 
 if __name__ == "__main__":

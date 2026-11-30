@@ -8,19 +8,25 @@ zero-normalized cross-correlation with per-lag overlap normalization.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+import os
+from pathlib import Path
+from typing import Dict, FrozenSet, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
+from pydantic import ValidationError
 from scipy.stats import chi2
 
 from dce.schemas import (
     FEATURE_GROUPS,
     DirectionLabel,
     FeatureScore,
+    MahalanobisConfig,
     MahalanobisResult,
     PriorParameter,
+    PriorsData,
 )
 
 logger = logging.getLogger(__name__)
@@ -518,3 +524,116 @@ def normalized_av_xcorr(
         return None, None
 
     return best_corr, best_lag_ms
+
+
+NEUTRAL_FILLER_FEATURES: FrozenSet[str] = frozenset({
+    "loudness_db",
+    "au01_inner_brow_raise",
+    "au25_lips_part",
+})
+
+
+def load_priors_correlation_matrix(
+    feature_order: Sequence[str],
+    priors_path: Optional[Union[str, Path]] = None,
+) -> np.ndarray:
+    """Load the correlation matrix from priors JSON, mapped by feature name."""
+    candidates: List[Path] = []
+    if priors_path is not None:
+        candidates.append(Path(priors_path))
+    env_priors = os.environ.get("DCE_PRIORS_PATH")
+    if env_priors:
+        candidates.append(Path(env_priors))
+    candidates.extend([
+        Path("data/priors_en.json"),
+        Path(__file__).resolve().parent.parent.parent / "data" / "priors_en.json",
+    ])
+    n_feat = len(feature_order)
+    for cand in candidates:
+        if not cand.is_file():
+            continue
+        try:
+            pdata = PriorsData.model_validate(json.loads(cand.read_text(encoding="utf-8")))
+            src_order = list(pdata.feature_order)
+            raw_corr = np.asarray(pdata.correlation_matrix, dtype=np.float64)
+            if src_order and raw_corr.shape == (len(src_order), len(src_order)):
+                idx_map = {name: idx for idx, name in enumerate(src_order)}
+                mapped = np.eye(n_feat, dtype=np.float64)
+                for i, fi in enumerate(feature_order):
+                    if fi not in idx_map:
+                        continue
+                    for j, fj in enumerate(feature_order):
+                        if fj in idx_map:
+                            mapped[i, j] = raw_corr[idx_map[fi], idx_map[fj]]
+                return mapped
+            continue
+        except (OSError, json.JSONDecodeError, ValidationError, ValueError) as exc:
+            logger.warning("Could not load priors correlation matrix from %s: %s", cand, exc)
+    return np.eye(n_feat, dtype=np.float64)
+
+
+def expand_correlation_matrix(
+    feature_order: Sequence[str],
+    corr_matrix: np.ndarray,
+    priors: Dict[str, PriorParameter],
+) -> Tuple[List[str], np.ndarray]:
+    """Expand feature_order and correlation matrix if priors include extra features."""
+    order = list(feature_order)
+    extra_feats = [k for k in priors if k not in order]
+    if not extra_feats:
+        return order, corr_matrix
+    old_n = len(order)
+    order.extend(extra_feats)
+    new_n = len(order)
+    expanded = np.eye(new_n, dtype=np.float64)
+    expanded[:old_n, :old_n] = corr_matrix
+    return order, expanded
+
+
+def score_mahalanobis_with_polarity(
+    feature_scores: Dict[str, FeatureScore],
+    correlation_matrix: np.ndarray,
+    feature_order: Sequence[str],
+    priors: Dict[str, PriorParameter],
+    config: MahalanobisConfig,
+) -> MahalanobisResult:
+    """Filter neutral fillers, clamp directional polarity, and compute Mahalanobis."""
+    maha_scores: Dict[str, FeatureScore] = {
+        k: v for k, v in feature_scores.items() if k not in NEUTRAL_FILLER_FEATURES
+    }
+    f0_prior = priors.get("f0_semitone_sd")
+    f0_fs = maha_scores.get("f0_semitone_sd")
+    if (
+        f0_prior is not None
+        and f0_prior.stress_polarity == -1
+        and f0_fs is not None
+        and f0_fs.z_score is not None
+        and f0_fs.z_score > 0.0
+    ):
+        maha_scores["f0_semitone_sd"] = f0_fs.model_copy(update={"z_score": 0.0})
+
+    for lat_feat in ("response_latency_open", "response_latency_closed"):
+        lat_prior = priors.get(lat_feat)
+        lat_fs = maha_scores.get(lat_feat)
+        if (
+            lat_prior is not None
+            and lat_prior.stress_polarity == 1
+            and lat_fs is not None
+            and lat_fs.z_score is not None
+            and lat_fs.z_score < 0.0
+        ):
+            maha_scores[lat_feat] = lat_fs.model_copy(update={"z_score": 0.0})
+
+    return compute_mahalanobis(
+        feature_scores=maha_scores,
+        correlation_matrix=correlation_matrix,
+        feature_order=feature_order,
+        priors=priors,
+        reg_lambda=config.reg_lambda,
+        eig_floor=config.eig_floor,
+        cond_limit=config.cond_limit,
+        tail_score_threshold=config.tail_score_threshold,
+        tension_z_threshold=config.tension_z_threshold,
+        hnr_tension_z_threshold=config.hnr_tension_z_threshold,
+        calm_z_threshold=config.calm_z_threshold,
+    )

@@ -27,7 +27,7 @@ All remaining items have been completed autonomously with real backends (`faster
 
 ## 4. Production Packaging, Verification & Git Commit
 - **`data/demo_session.jsonl`**: Populated with 12-turn real replay (`35,523` bytes `<= 50 KB`), explicitly whitelisted in `.gitignore` (`!data/demo_session.jsonl`), and wired as automatic fallback in `app/dashboard.py` when `data/session.jsonl` is absent.
-- **`python -m pytest -q`**: `172 passed in 21.16s` (0 failed).
+- **`python -m pytest -q`**: `180 passed in 19.85s` (0 failed).
 - **MCP Cold-Start (`python -m dce.mcp_server`)**: `0.1297s` (`< 0.2s`) for `initialize` + `tools/list` (5 tools).
 - **Docs Synchronized**: Updated `README.md` and `BENCHMARK_REPORT.md` with all verified numbers.
 - **Git**: Verified `.gitignore` exclusions (no `.pkl`, `_hidden_*`, `_blind_*`, or media files staged) and created a clean local commit without `git push`.

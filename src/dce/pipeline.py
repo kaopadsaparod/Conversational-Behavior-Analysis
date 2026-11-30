@@ -9,10 +9,8 @@ Enforces top-level picklable worker functions compatible with Windows multiproce
 from __future__ import annotations
 
 import collections
-import json
 import logging
 import multiprocessing
-import os
 import re
 from pathlib import Path
 from typing import Any, Deque, Dict, List, Literal, Optional, Sequence, Tuple, Union
@@ -23,7 +21,12 @@ from dce.baseline_store import BaselineStore
 from dce.clock import ClockMode, MasterClock, PolicyQueue
 from dce.extractors.audio_dsp import extract_prosody, extract_voice_embedding, transcribe_audio
 from dce.extractors.vision_face import extract_vision_frame
-from dce.math_core import compute_mahalanobis, normalized_av_xcorr
+from dce.math_core import (
+    expand_correlation_matrix,
+    load_priors_correlation_matrix,
+    normalized_av_xcorr,
+    score_mahalanobis_with_polarity,
+)
 from dce.reasoning.claims_ledger import ClaimsLedger, NLIPreFilter, should_skip_extraction
 from dce.reasoning.llm_adapter import LLMAdapter
 from dce.reasoning.templates import generate_physical_explanation
@@ -37,7 +40,6 @@ from dce.schemas import (
     FEATURE_GROUPS,
     HardTurnCommitEvent,
     MahalanobisResult,
-    PriorsData,
     ProsodyConfig,
     ProsodyFeatures,
     ReasoningConfig,
@@ -323,8 +325,13 @@ class DiscourseConsistencyPipeline:
         )
 
         # Correlation matrix and feature ordering (load priors by feature name)
-        self._feature_order: List[str] = list(FEATURE_GROUPS.keys())
-        self._correlation_matrix: np.ndarray = self._load_default_correlation_matrix()
+        base_order = list(FEATURE_GROUPS.keys())
+        base_corr = self._load_default_correlation_matrix(base_order)
+        self._feature_order, self._correlation_matrix = expand_correlation_matrix(
+            base_order,
+            base_corr,
+            self._baseline_store.priors,
+        )
 
         self._prior_turn_transcript: Optional[TurnTranscript] = None
         self._recent_transcripts: Deque[TurnTranscript] = collections.deque(maxlen=2)
@@ -333,38 +340,10 @@ class DiscourseConsistencyPipeline:
         self._completed_turns: List[RecorderTurnRecord] = []
         self._last_verification_results: List[VerificationResult] = []
 
-    def _load_default_correlation_matrix(self) -> np.ndarray:
-        """Load default 8x8 correlation matrix from priors JSON, mapped by feature name."""
-        candidates: List[Path] = []
-        env_priors = os.environ.get("DCE_PRIORS_PATH")
-        if env_priors:
-            candidates.append(Path(env_priors))
-        candidates.extend([
-            Path("data/priors_en.json"),
-            Path(__file__).resolve().parent.parent.parent / "data" / "priors_en.json",
-        ])
-        for default_path in candidates:
-            if default_path.is_file():
-                try:
-                    with default_path.open("r", encoding="utf-8") as f:
-                        data = json.load(f)
-                    priors_data = PriorsData.model_validate(data)
-                    src_order = list(priors_data.feature_order)
-                    raw_corr = np.asarray(priors_data.correlation_matrix, dtype=np.float64)
-                    if src_order and raw_corr.shape == (len(src_order), len(src_order)):
-                        idx_map = {name: idx for idx, name in enumerate(src_order)}
-                        n_feat = len(self._feature_order)
-                        mapped = np.eye(n_feat, dtype=np.float64)
-                        for i, feat_i in enumerate(self._feature_order):
-                            if feat_i not in idx_map:
-                                continue
-                            for j, feat_j in enumerate(self._feature_order):
-                                if feat_j in idx_map:
-                                    mapped[i, j] = raw_corr[idx_map[feat_i], idx_map[feat_j]]
-                        return mapped
-                except Exception as exc:
-                    logger.warning("Could not load default correlation matrix from %s: %s", default_path, exc)
-        return np.eye(len(self._feature_order), dtype=np.float64)
+    def _load_default_correlation_matrix(self, feature_order: Optional[Sequence[str]] = None) -> np.ndarray:
+        """Load default correlation matrix from priors JSON, mapped by feature name."""
+        order = feature_order if feature_order is not None else self._feature_order
+        return load_priors_correlation_matrix(order)
 
     @property
     def clock(self) -> MasterClock:
@@ -603,18 +582,12 @@ class DiscourseConsistencyPipeline:
         )
 
         # 5. Compute Regularized Block-Diagonal Mahalanobis Distance
-        mahalanobis_res = compute_mahalanobis(
+        mahalanobis_res = score_mahalanobis_with_polarity(
             feature_scores=feature_scores,
             correlation_matrix=self._correlation_matrix,
             feature_order=self._feature_order,
             priors=self._baseline_store.priors,
-            reg_lambda=self._config.mahalanobis.reg_lambda,
-            eig_floor=self._config.mahalanobis.eig_floor,
-            cond_limit=self._config.mahalanobis.cond_limit,
-            tail_score_threshold=self._config.mahalanobis.tail_score_threshold,
-            tension_z_threshold=self._config.mahalanobis.tension_z_threshold,
-            hnr_tension_z_threshold=self._config.mahalanobis.hnr_tension_z_threshold,
-            calm_z_threshold=self._config.mahalanobis.calm_z_threshold,
+            config=self._config.mahalanobis,
         )
 
         # 6. Transcript and Claims Reasoning

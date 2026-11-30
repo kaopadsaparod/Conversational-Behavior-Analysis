@@ -17,7 +17,7 @@ from dce.extractors.audio_dsp import (
     extract_egemaps_spectral_features,
     extract_prosody,
 )
-from dce.math_core import compute_mahalanobis
+from dce.math_core import NEUTRAL_FILLER_FEATURES as EXCLUDED_MAHA_FEATURES, compute_mahalanobis
 from dce.mcp_server import _segment_audio_energy
 from dce.extractors.vision_face import extract_vision_sequence
 from dce.schemas import (
@@ -35,28 +35,12 @@ WILD_PRIORS_PATH = REPO_ROOT / "data" / "priors_wild_video_en.json"
 EN_PRIORS_PATH = REPO_ROOT / "data" / "priors_en.json"
 CV_OUT_PATH = REPO_ROOT / "benchmarks" / "results" / "train_cv_threshold.json"
 
-EXCLUDED_MAHA_FEATURES = {"loudness_db", "au01_inner_brow_raise", "au25_lips_part"}
+
+from dce.extractors.vision_face import aggregate_vision_sequence
 
 
 def _aggregate_vision(seq_slice: Sequence[VisionFeatures]) -> VisionFeatures:
-    valid_vis = [v for v in seq_slice if v.face_detected and v.quality_flag == "ok"]
-    if len(valid_vis) < 3:
-        return VisionFeatures(face_detected=False, quality_flag="insufficient_frames")
-    blink_rates = [v.blink_rate_per_min for v in valid_vis if v.blink_rate_per_min is not None]
-    frontal_vis = [v for v in valid_vis if v.head_pose_yaw_deg is None or abs(v.head_pose_yaw_deg) <= 20.0]
-    gaze_hs = [v.eye_gaze_horizontal for v in frontal_vis if v.eye_gaze_horizontal is not None]
-    agg_aus: Dict[str, float] = {}
-    for au_key in ("AU01_inner_brow_raise", "AU04_brow_lowerer", "AU12_lip_corner_puller", "AU25_lips_part"):
-        vals = [v.action_units[au_key] for v in frontal_vis if au_key in v.action_units]
-        if vals:
-            agg_aus[au_key] = float(np.mean(vals))
-    return VisionFeatures(
-        face_detected=True,
-        blink_rate_per_min=float(np.mean(blink_rates)) if blink_rates else None,
-        eye_gaze_horizontal=float(np.mean(gaze_hs)) if gaze_hs else None,
-        action_units=agg_aus,
-        quality_flag="ok",
-    )
+    return aggregate_vision_sequence(seq_slice, min_valid_frames=3)
 
 
 def _extract_clip_turns(mp4_path: Path) -> List[TurnFeatures]:

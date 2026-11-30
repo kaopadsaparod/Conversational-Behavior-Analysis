@@ -166,167 +166,143 @@ class SpeakerRegistry:
             spk.centroid = s_new / norm
         spk.total_duration_sec += duration_sec
 
-    def assign(
+    def _update_provisional_buffer(
         self,
-        embedding: Union[Sequence[float], np.ndarray],
+        prov: ProvisionalSpeaker,
+        unit_emb: np.ndarray,
         duration_sec: float,
         timestamp_sec: float,
-        overlap_flag: bool = False,
-        face_hint: Optional[str] = None,
+    ) -> None:
+        """Update a provisional speaker's duration-weighted centroid and timestamps."""
+        s_new = prov.total_duration_sec * prov.centroid + duration_sec * unit_emb
+        norm = float(np.linalg.norm(s_new))
+        if norm > 1e-12:
+            prov.centroid = s_new / norm
+        prov.total_duration_sec += duration_sec
+        prov.last_seen_sec = timestamp_sec
+
+    def _assign_overlap(
+        self,
+        best_perm_spk: Optional[SpeakerProfile],
+        best_perm_sim: float,
     ) -> SpeakerAssignment:
-        """Assign utterance to a speaker profile, updating centroids or provisional buffers.
-
-        Follows the strict decision table defined in Directive §4.2:
-          1. Zero-norm / non-finite guard -> UNKNOWN_INVALID with low_confidence=True.
-          2. Purge provisional buffers exceeding TTL.
-          3. Overlap utterances -> match closest permanent or UNKNOWN_OVERLAP, no updates.
-          4. Clean long turns (>=2.0s):
-             - sim >= sim_high -> match & update centroid (bind face_hint).
-             - sim_low <= sim < sim_high -> match without centroid update.
-             - sim < sim_low:
-               - if capacity available: check provisional match to promote, or create new permanent.
-               - if capacity full: match closest permanent with low_confidence=True (no zombie).
-          5. Clean short turns (<2.0s):
-             - face_hint match with sim >= face_sim_floor -> match without update.
-             - permanent match with sim >= sim_low -> match without update.
-             - if capacity full: match closest permanent (collapse provisional if it reached 2.0s).
-             - if capacity available: update or create provisional buffer (promote if >=2.0s).
-
-        Args:
-            embedding: Speaker voice embedding vector.
-            duration_sec: Utterance speech duration in seconds.
-            timestamp_sec: Engine timestamp in seconds.
-            overlap_flag: Whether the utterance overlaps with another speaker.
-            face_hint: Optional face identity hint from visual tracking.
-
-        Returns:
-            SpeakerAssignment dataclass instance.
-        """
-        # Step 1: Zero-norm & Finite Guard
-        unit_emb = self._normalize_embedding(embedding)
-        if unit_emb is None:
+        """Assign overlapping speech without updating speaker centroids."""
+        if best_perm_spk is not None and best_perm_sim >= self._config.sim_low:
             return SpeakerAssignment(
-                speaker_id="UNKNOWN_INVALID",
-                similarity=0.0,
-                is_provisional=False,
-                low_confidence=True,
-                promoted_from=None,
-            )
-
-        # Step 2: Purge expired provisional speakers
-        self._purge_expired_provisional(timestamp_sec)
-
-        best_perm_sim, best_perm_spk = self._find_closest_permanent(unit_emb)
-
-        # Step 3: Overlap turn handling
-        if overlap_flag:
-            if best_perm_spk is not None and best_perm_sim >= self._config.sim_low:
-                return SpeakerAssignment(
-                    speaker_id=best_perm_spk.speaker_id,
-                    similarity=best_perm_sim,
-                    is_provisional=False,
-                    low_confidence=True,
-                    promoted_from=None,
-                )
-            return SpeakerAssignment(
-                speaker_id="UNKNOWN_OVERLAP",
+                speaker_id=best_perm_spk.speaker_id,
                 similarity=best_perm_sim,
                 is_provisional=False,
                 low_confidence=True,
                 promoted_from=None,
             )
+        return SpeakerAssignment(
+            speaker_id="UNKNOWN_OVERLAP",
+            similarity=best_perm_sim,
+            is_provisional=False,
+            low_confidence=True,
+            promoted_from=None,
+        )
 
-        # Step 4: Long turn handling (duration >= min_confirm_sec = 2.0s)
-        if duration_sec >= self._config.min_confirm_sec:
-            if best_perm_spk is not None and best_perm_sim >= self._config.sim_high:
-                self._update_permanent_centroid(best_perm_spk, unit_emb, duration_sec)
-                best_perm_spk.last_seen_sec = timestamp_sec
+    def _assign_long_turn(
+        self,
+        unit_emb: np.ndarray,
+        duration_sec: float,
+        timestamp_sec: float,
+        face_hint: Optional[str],
+        best_perm_spk: Optional[SpeakerProfile],
+        best_perm_sim: float,
+    ) -> SpeakerAssignment:
+        """Assign a clean long turn (duration >= min_confirm_sec)."""
+        if best_perm_spk is not None and best_perm_sim >= self._config.sim_high:
+            self._update_permanent_centroid(best_perm_spk, unit_emb, duration_sec)
+            best_perm_spk.last_seen_sec = timestamp_sec
+            self._bind_face_hint(best_perm_spk.speaker_id, face_hint)
+            return SpeakerAssignment(
+                speaker_id=best_perm_spk.speaker_id,
+                similarity=best_perm_sim,
+                is_provisional=False,
+                low_confidence=False,
+                promoted_from=None,
+            )
+
+        if best_perm_spk is not None and best_perm_sim >= self._config.sim_low:
+            best_perm_spk.last_seen_sec = timestamp_sec
+            if best_perm_spk.face_hint is None:
                 self._bind_face_hint(best_perm_spk.speaker_id, face_hint)
-                return SpeakerAssignment(
-                    speaker_id=best_perm_spk.speaker_id,
-                    similarity=best_perm_sim,
-                    is_provisional=False,
-                    low_confidence=False,
-                    promoted_from=None,
-                )
+            return SpeakerAssignment(
+                speaker_id=best_perm_spk.speaker_id,
+                similarity=best_perm_sim,
+                is_provisional=False,
+                low_confidence=False,
+                promoted_from=None,
+            )
 
-            if best_perm_spk is not None and best_perm_sim >= self._config.sim_low:
-                best_perm_spk.last_seen_sec = timestamp_sec
-                if best_perm_spk.face_hint is None:
-                    self._bind_face_hint(best_perm_spk.speaker_id, face_hint)
-                return SpeakerAssignment(
-                    speaker_id=best_perm_spk.speaker_id,
-                    similarity=best_perm_sim,
-                    is_provisional=False,
-                    low_confidence=False,
-                    promoted_from=None,
-                )
-
-            # best_perm_sim < sim_low (or no permanent speakers yet)
-            if len(self._speakers) < self._config.max_speakers:
-                best_prov_sim, best_prov = self._find_closest_provisional(unit_emb)
-                if best_prov is not None and best_prov_sim >= self._config.sim_low:
-                    # Merge provisional buffer into brand new permanent speaker
-                    new_spk_id = f"SPEAKER_{self._next_speaker_idx:02d}"
-                    self._next_speaker_idx += 1
-                    s_new = (
-                        best_prov.total_duration_sec * best_prov.centroid
-                        + duration_sec * unit_emb
-                    )
-                    norm = float(np.linalg.norm(s_new))
-                    centroid_new = s_new / norm if norm > 1e-12 else unit_emb
-                    total_dur = best_prov.total_duration_sec + duration_sec
-
-                    self._speakers[new_spk_id] = SpeakerProfile(
-                        speaker_id=new_spk_id,
-                        centroid=centroid_new,
-                        total_duration_sec=total_dur,
-                        last_seen_sec=timestamp_sec,
-                        face_hint=face_hint,
-                    )
-                    promoted_prov_id = best_prov.prov_id
-                    del self._provisional[promoted_prov_id]
-                    self._bind_face_hint(new_spk_id, face_hint)
-
-                    return SpeakerAssignment(
-                        speaker_id=new_spk_id,
-                        similarity=best_prov_sim,
-                        is_provisional=False,
-                        low_confidence=False,
-                        promoted_from=promoted_prov_id,
-                    )
-
-                # Create brand new permanent speaker
+        if len(self._speakers) < self._config.max_speakers:
+            best_prov_sim, best_prov = self._find_closest_provisional(unit_emb)
+            if best_prov is not None and best_prov_sim >= self._config.sim_low:
                 new_spk_id = f"SPEAKER_{self._next_speaker_idx:02d}"
                 self._next_speaker_idx += 1
+                s_new = best_prov.total_duration_sec * best_prov.centroid + duration_sec * unit_emb
+                norm = float(np.linalg.norm(s_new))
+                centroid_new = s_new / norm if norm > 1e-12 else unit_emb
+                total_dur = best_prov.total_duration_sec + duration_sec
+
                 self._speakers[new_spk_id] = SpeakerProfile(
                     speaker_id=new_spk_id,
-                    centroid=np.copy(unit_emb),
-                    total_duration_sec=duration_sec,
+                    centroid=centroid_new,
+                    total_duration_sec=total_dur,
                     last_seen_sec=timestamp_sec,
                     face_hint=face_hint,
                 )
+                promoted_prov_id = best_prov.prov_id
+                del self._provisional[promoted_prov_id]
                 self._bind_face_hint(new_spk_id, face_hint)
+
                 return SpeakerAssignment(
                     speaker_id=new_spk_id,
-                    similarity=1.0,
+                    similarity=best_prov_sim,
                     is_provisional=False,
                     low_confidence=False,
-                    promoted_from=None,
+                    promoted_from=promoted_prov_id,
                 )
 
-            # Max permanent speakers reached: assign closest without updating
-            fallback_id = best_perm_spk.speaker_id if best_perm_spk is not None else "UNKNOWN_INVALID"
+            new_spk_id = f"SPEAKER_{self._next_speaker_idx:02d}"
+            self._next_speaker_idx += 1
+            self._speakers[new_spk_id] = SpeakerProfile(
+                speaker_id=new_spk_id,
+                centroid=np.copy(unit_emb),
+                total_duration_sec=duration_sec,
+                last_seen_sec=timestamp_sec,
+                face_hint=face_hint,
+            )
+            self._bind_face_hint(new_spk_id, face_hint)
             return SpeakerAssignment(
-                speaker_id=fallback_id,
-                similarity=best_perm_sim,
+                speaker_id=new_spk_id,
+                similarity=1.0,
                 is_provisional=False,
-                low_confidence=True,
+                low_confidence=False,
                 promoted_from=None,
             )
 
-        # Step 5: Short turn handling (duration < min_confirm_sec = 2.0s)
-        # Check face_hint shortcut to permanent speaker
+        fallback_id = best_perm_spk.speaker_id if best_perm_spk is not None else "UNKNOWN_INVALID"
+        return SpeakerAssignment(
+            speaker_id=fallback_id,
+            similarity=best_perm_sim,
+            is_provisional=False,
+            low_confidence=True,
+            promoted_from=None,
+        )
+
+    def _assign_short_turn(
+        self,
+        unit_emb: np.ndarray,
+        duration_sec: float,
+        timestamp_sec: float,
+        face_hint: Optional[str],
+        best_perm_spk: Optional[SpeakerProfile],
+        best_perm_sim: float,
+    ) -> SpeakerAssignment:
+        """Assign a clean short turn (duration < min_confirm_sec)."""
         if face_hint is not None:
             bound_spk = self._find_speaker_by_face(face_hint)
             if bound_spk is not None:
@@ -341,7 +317,6 @@ class SpeakerRegistry:
                         promoted_from=None,
                     )
 
-        # Check closest permanent speaker
         if best_perm_spk is not None and best_perm_sim >= self._config.sim_low:
             best_perm_spk.last_seen_sec = timestamp_sec
             return SpeakerAssignment(
@@ -352,18 +327,11 @@ class SpeakerRegistry:
                 promoted_from=None,
             )
 
-        # If capacity full: no new provisional created
         if len(self._speakers) >= self._config.max_speakers:
             fallback_id = best_perm_spk.speaker_id if best_perm_spk is not None else "UNKNOWN_INVALID"
             best_prov_sim, best_prov = self._find_closest_provisional(unit_emb)
             if best_prov is not None and best_prov_sim >= self._config.sim_low:
-                s_new = best_prov.total_duration_sec * best_prov.centroid + duration_sec * unit_emb
-                norm = float(np.linalg.norm(s_new))
-                if norm > 1e-12:
-                    best_prov.centroid = s_new / norm
-                best_prov.total_duration_sec += duration_sec
-                best_prov.last_seen_sec = timestamp_sec
-
+                self._update_provisional_buffer(best_prov, unit_emb, duration_sec, timestamp_sec)
                 if best_prov.total_duration_sec >= self._config.min_confirm_sec:
                     p_id = best_prov.prov_id
                     del self._provisional[p_id]
@@ -382,17 +350,9 @@ class SpeakerRegistry:
                 promoted_from=None,
             )
 
-        # Capacity available: update or create provisional speaker buffer
         best_prov_sim, best_prov = self._find_closest_provisional(unit_emb)
         if best_prov is not None and best_prov_sim >= self._config.sim_low:
-            s_new = best_prov.total_duration_sec * best_prov.centroid + duration_sec * unit_emb
-            norm = float(np.linalg.norm(s_new))
-            if norm > 1e-12:
-                best_prov.centroid = s_new / norm
-            best_prov.total_duration_sec += duration_sec
-            best_prov.last_seen_sec = timestamp_sec
-
-            # Check promotion threshold
+            self._update_provisional_buffer(best_prov, unit_emb, duration_sec, timestamp_sec)
             if best_prov.total_duration_sec >= self._config.min_confirm_sec:
                 new_spk_id = f"SPEAKER_{self._next_speaker_idx:02d}"
                 self._next_speaker_idx += 1
@@ -406,7 +366,6 @@ class SpeakerRegistry:
                 promoted_id = best_prov.prov_id
                 del self._provisional[promoted_id]
                 self._bind_face_hint(new_spk_id, face_hint)
-
                 return SpeakerAssignment(
                     speaker_id=new_spk_id,
                     similarity=best_prov_sim,
@@ -414,7 +373,6 @@ class SpeakerRegistry:
                     low_confidence=False,
                     promoted_from=promoted_id,
                 )
-
             return SpeakerAssignment(
                 speaker_id=best_prov.prov_id,
                 similarity=best_prov_sim,
@@ -423,7 +381,6 @@ class SpeakerRegistry:
                 promoted_from=None,
             )
 
-        # Create new provisional buffer
         if len(self._provisional) >= self._config.max_provisional_buffers:
             oldest_pid = min(self._provisional.keys(), key=lambda k: self._provisional[k].last_seen_sec)
             del self._provisional[oldest_pid]
@@ -436,11 +393,62 @@ class SpeakerRegistry:
             total_duration_sec=duration_sec,
             last_seen_sec=timestamp_sec,
         )
-
         return SpeakerAssignment(
             speaker_id=new_prov_id,
             similarity=1.0,
             is_provisional=True,
             low_confidence=False,
             promoted_from=None,
+        )
+
+    def assign(
+        self,
+        embedding: Union[Sequence[float], np.ndarray],
+        duration_sec: float,
+        timestamp_sec: float,
+        overlap_flag: bool = False,
+        face_hint: Optional[str] = None,
+    ) -> SpeakerAssignment:
+        """Assign utterance to a speaker profile, updating centroids or provisional buffers.
+
+        Follows the strict decision table defined in Directive §4.2:
+          1. Zero-norm / non-finite guard -> UNKNOWN_INVALID with low_confidence=True.
+          2. Purge provisional buffers exceeding TTL.
+          3. Overlap utterances -> match closest permanent or UNKNOWN_OVERLAP, no updates.
+          4. Clean long turns (>=2.0s) -> _assign_long_turn.
+          5. Clean short turns (<2.0s) -> _assign_short_turn.
+        """
+        unit_emb = self._normalize_embedding(embedding)
+        if unit_emb is None:
+            return SpeakerAssignment(
+                speaker_id="UNKNOWN_INVALID",
+                similarity=0.0,
+                is_provisional=False,
+                low_confidence=True,
+                promoted_from=None,
+            )
+
+        self._purge_expired_provisional(timestamp_sec)
+        best_perm_sim, best_perm_spk = self._find_closest_permanent(unit_emb)
+
+        if overlap_flag:
+            return self._assign_overlap(best_perm_spk, best_perm_sim)
+
+        if duration_sec >= self._config.min_confirm_sec:
+            return self._assign_long_turn(
+                unit_emb=unit_emb,
+                duration_sec=duration_sec,
+                timestamp_sec=timestamp_sec,
+                face_hint=face_hint,
+                best_perm_spk=best_perm_spk,
+                best_perm_sim=best_perm_sim,
+            )
+
+        return self._assign_short_turn(
+            unit_emb=unit_emb,
+            duration_sec=duration_sec,
+            timestamp_sec=timestamp_sec,
+            face_hint=face_hint,
+            best_perm_spk=best_perm_spk,
+            best_perm_sim=best_perm_sim,
         )

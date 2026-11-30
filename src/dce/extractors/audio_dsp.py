@@ -509,10 +509,171 @@ def decode_media_audio_and_frames(
                         frames.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
                     idx += 1
                 cap.release()
-        except Exception:
-            pass
+        except Exception as cv_exc:
+            logger.debug("OpenCV video frame decode failed for %s: %s", media_path, cv_exc)
 
     return audio.astype(np.float32), target_sr, frames
+
+
+def _trim_voiced_mask(
+    voiced_mask: np.ndarray,
+    time_step_sec: float,
+    min_voiced_segment_ms: float,
+    boundary_trim_ms: float,
+) -> np.ndarray:
+    """Trim boundary frames from contiguous voiced segments shorter than min_voiced_segment_ms."""
+    frame_ms = time_step_sec * 1000.0
+    min_seg_frames = max(1, int(math.ceil(min_voiced_segment_ms / frame_ms)))
+    trim_frames = max(0, int(round(boundary_trim_ms / frame_ms)))
+    trimmed = np.zeros_like(voiced_mask, dtype=bool)
+
+    idx = 0
+    n_frames = len(voiced_mask)
+    while idx < n_frames:
+        if voiced_mask[idx]:
+            seg_start = idx
+            while idx < n_frames and voiced_mask[idx]:
+                idx += 1
+            seg_end = idx
+            if (seg_end - seg_start) >= min_seg_frames:
+                t_start = seg_start + trim_frames
+                t_end = seg_end - trim_frames
+                if t_end > t_start:
+                    trimmed[t_start:t_end] = True
+        else:
+            idx += 1
+    return trimmed
+
+
+def _extract_praat_prosody_metrics(
+    parselmouth_mod: Any,
+    call_fn: Any,
+    audio_arr: np.ndarray,
+    sample_rate: int,
+    pitch_floor_hz: float,
+    cfg: ProsodyConfig,
+    voip_or_denoised: bool,
+    use_opensmile: bool,
+) -> ProsodyFeatures:
+    """Run Praat pitch, pulse, harmonicity, articulation, and spectral extraction."""
+    sound = parselmouth_mod.Sound(values=audio_arr, sampling_frequency=float(sample_rate))
+    time_step_sec = 0.01
+    pitch = sound.to_pitch(
+        time_step=time_step_sec,
+        pitch_floor=pitch_floor_hz,
+        pitch_ceiling=500.0,
+    )
+    f0_values = pitch.selected_array["frequency"]
+    voiced_mask = f0_values > 0.0
+
+    if not np.any(voiced_mask):
+        return ProsodyFeatures(
+            f0_median_hz=None,
+            f0_semitone_sd=None,
+            jitter_local_pct=None,
+            shimmer_local_pct=None,
+            hnr_db=None,
+            glottal_periods_count=0,
+            quality_flag="unvoiced",
+        )
+
+    trimmed_voiced_mask = _trim_voiced_mask(
+        voiced_mask=voiced_mask,
+        time_step_sec=time_step_sec,
+        min_voiced_segment_ms=cfg.min_voiced_segment_ms,
+        boundary_trim_ms=cfg.boundary_trim_ms,
+    )
+    if not np.any(trimmed_voiced_mask):
+        return ProsodyFeatures(
+            f0_median_hz=None,
+            f0_semitone_sd=None,
+            jitter_local_pct=None,
+            shimmer_local_pct=None,
+            hnr_db=None,
+            glottal_periods_count=0,
+            quality_flag="insufficient_data",
+        )
+
+    f0_median = float(np.median(f0_values[trimmed_voiced_mask]))
+    voiced_sec = float(np.sum(voiced_mask)) * time_step_sec
+    trimmed_f0 = np.where(trimmed_voiced_mask, f0_values, 0.0)
+    semitones = f0_to_semitones(trimmed_f0, f0_median)
+    valid_semitones = semitones[np.isfinite(semitones)]
+    f0_semitone_sd: Optional[float] = (
+        float(np.std(valid_semitones)) if (voiced_sec >= 0.8 and len(valid_semitones) > 1) else None
+    )
+
+    point_process = call_fn(sound, "To PointProcess (periodic, cc)", pitch_floor_hz, 500.0)
+    n_periods = int(call_fn(point_process, "Get number of periods", 0.0, 0.0, 0.0001, 0.02, 1.3))
+    if n_periods < cfg.min_glottal_periods:
+        return ProsodyFeatures(
+            f0_median_hz=f0_median,
+            f0_semitone_sd=f0_semitone_sd,
+            glottal_periods_count=n_periods,
+            quality_flag="insufficient_data",
+        )
+
+    jitter_local = float(call_fn(point_process, "Get jitter (local)", 0.0, 0.0, 0.0001, 0.02, 1.3) * 100.0)
+    shimmer_local = float(
+        call_fn([sound, point_process], "Get shimmer (local)", 0.0, 0.0, 0.0001, 0.02, 1.3, 1.6) * 100.0
+    )
+    harmonicity = sound.to_harmonicity(time_step=0.01, minimum_pitch=pitch_floor_hz)
+    hnr_mean = float(call_fn(harmonicity, "Get mean", 0.0, 0.0))
+
+    articulation_rate = compute_voiced_articulation_rate(
+        audio_arr=audio_arr,
+        sample_rate=sample_rate,
+        voiced_mask=voiced_mask,
+        time_step_sec=time_step_sec,
+    )
+    egemaps = extract_egemaps_spectral_features(
+        audio_arr, sample_rate=sample_rate, use_opensmile=use_opensmile
+    )
+
+    octave_jump_ratio = (
+        float(np.mean(np.abs(np.diff(valid_semitones)) >= 10.0))
+        if len(valid_semitones) >= 2
+        else 0.0
+    )
+    reverb_corrupted = (
+        jitter_local > cfg.max_physiological_jitter_pct
+        or shimmer_local > cfg.max_physiological_shimmer_pct
+        or octave_jump_ratio > 0.20
+    )
+
+    if reverb_corrupted:
+        return ProsodyFeatures(
+            f0_median_hz=f0_median,
+            f0_semitone_sd=f0_semitone_sd,
+            jitter_local_pct=None,
+            shimmer_local_pct=None,
+            hnr_db=None,
+            articulation_rate=articulation_rate,
+            spectral_slope_db=egemaps["spectral_slope_db"],
+            alpha_ratio_db=egemaps["alpha_ratio_db"],
+            loudness_db=egemaps["loudness_db"],
+            acoustic_snr_db=egemaps["acoustic_snr_db"],
+            glottal_periods_count=n_periods,
+            voip_or_denoised_flag=voip_or_denoised,
+            fine_wave_quality_flag="reverberant_or_corrupted",
+            quality_flag="ok",
+        )
+
+    return ProsodyFeatures(
+        f0_median_hz=f0_median,
+        f0_semitone_sd=f0_semitone_sd,
+        jitter_local_pct=None if voip_or_denoised else jitter_local,
+        shimmer_local_pct=None if voip_or_denoised else shimmer_local,
+        hnr_db=None if voip_or_denoised else hnr_mean,
+        articulation_rate=articulation_rate,
+        spectral_slope_db=egemaps["spectral_slope_db"],
+        alpha_ratio_db=egemaps["alpha_ratio_db"],
+        loudness_db=egemaps["loudness_db"],
+        acoustic_snr_db=egemaps["acoustic_snr_db"],
+        glottal_periods_count=n_periods,
+        voip_or_denoised_flag=voip_or_denoised,
+        quality_flag="ok",
+    )
 
 
 def extract_prosody(
@@ -527,15 +688,6 @@ def extract_prosody(
     Applies creak trimming (>600ms audio trims trailing 200ms), speaker-dependent
     pitch floor clipping [60Hz, 140Hz], minimum 20 glottal periods check, and
     semitone transformation.
-
-    Args:
-        audio_pcm: 16kHz mono audio float array in [-1.0, 1.0].
-        sample_rate: Audio sampling frequency in Hz (default 16000).
-        speaker_median_f0: Reference median pitch in Hz (default 120.0).
-        config: Prosody extraction configuration parameters.
-
-    Returns:
-        ProsodyFeatures instance populated with acoustic metrics.
     """
     cfg = config if config is not None else ProsodyConfig()
     raw_arr = np.asarray(audio_pcm, dtype=np.float64)
@@ -549,10 +701,8 @@ def extract_prosody(
             quality_flag="insufficient_data",
         )
 
-    # Detect VoIP/denoised audio on raw PCM before high-pass filtering
     voip_or_denoised, _ = detect_voip_or_denoised_audio(raw_arr, sample_rate=sample_rate)
 
-    # Creak trimming: If turn > 600ms, trim trailing 200ms to avoid phrase-final vocal fry
     audio_arr = raw_arr
     turn_duration_ms = (total_samples / float(sample_rate)) * 1000.0
     if turn_duration_ms > cfg.creak_trim_min_speech_ms:
@@ -560,14 +710,12 @@ def extract_prosody(
         if total_samples > trim_samples:
             audio_arr = audio_arr[:-trim_samples]
 
-    # Zero-phase Butterworth high-pass filter (65 Hz) to strip 50/60 Hz AC/fan hum
     audio_arr = apply_zero_phase_highpass(
         audio_arr,
         sample_rate=sample_rate,
         cutoff_hz=cfg.highpass_cutoff_hz,
     )
 
-    # Speaker-adapted pitch floor: clip(0.6 * speaker_median_f0, 60.0, 140.0)
     pitch_floor_hz = float(
         np.clip(
             0.6 * speaker_median_f0,
@@ -576,7 +724,6 @@ def extract_prosody(
         )
     )
 
-    # LAZY IMPORT of parselmouth
     try:
         import parselmouth
         from parselmouth.praat import call
@@ -594,194 +741,16 @@ def extract_prosody(
         )
 
     try:
-        sound = parselmouth.Sound(values=audio_arr, sampling_frequency=float(sample_rate))
-
-        # Extract pitch contour
-        time_step_sec = 0.01
-        pitch = sound.to_pitch(
-            time_step=time_step_sec,
-            pitch_floor=pitch_floor_hz,
-            pitch_ceiling=500.0,
-        )
-        f0_values = pitch.selected_array["frequency"]
-        voiced_mask = f0_values > 0.0
-
-        if not np.any(voiced_mask):
-            return ProsodyFeatures(
-                f0_median_hz=None,
-                f0_semitone_sd=None,
-                jitter_local_pct=None,
-                shimmer_local_pct=None,
-                hnr_db=None,
-                glottal_periods_count=0,
-                quality_flag="unvoiced",
-            )
-
-        # Apply boundary_trim_ms (15 ms) on contiguous voiced segments >= min_voiced_segment_ms (75 ms)
-        frame_ms = time_step_sec * 1000.0
-        min_seg_frames = max(1, int(math.ceil(cfg.min_voiced_segment_ms / frame_ms)))
-        trim_frames = max(0, int(round(cfg.boundary_trim_ms / frame_ms)))
-        trimmed_voiced_mask = np.zeros_like(voiced_mask, dtype=bool)
-
-        idx = 0
-        n_frames = len(voiced_mask)
-        while idx < n_frames:
-            if voiced_mask[idx]:
-                seg_start = idx
-                while idx < n_frames and voiced_mask[idx]:
-                    idx += 1
-                seg_end = idx
-                if (seg_end - seg_start) >= min_seg_frames:
-                    t_start = seg_start + trim_frames
-                    t_end = seg_end - trim_frames
-                    if t_end > t_start:
-                        trimmed_voiced_mask[t_start:t_end] = True
-            else:
-                idx += 1
-
-        if not np.any(trimmed_voiced_mask):
-            return ProsodyFeatures(
-                f0_median_hz=None,
-                f0_semitone_sd=None,
-                jitter_local_pct=None,
-                shimmer_local_pct=None,
-                hnr_db=None,
-                glottal_periods_count=0,
-                quality_flag="insufficient_data",
-            )
-
-        f0_median = float(np.median(f0_values[trimmed_voiced_mask]))
-
-        # Semitone standard deviation (require voiced duration >= 0.8s so 1-word replies don't poison baseline)
-        voiced_sec = float(np.sum(voiced_mask)) * time_step_sec
-        trimmed_f0 = np.where(trimmed_voiced_mask, f0_values, 0.0)
-        semitones = f0_to_semitones(trimmed_f0, f0_median)
-        valid_semitones = semitones[np.isfinite(semitones)]
-        if voiced_sec >= 0.8 and len(valid_semitones) > 1:
-            f0_semitone_sd: Optional[float] = float(np.std(valid_semitones))
-        else:
-            f0_semitone_sd = None
-
-        # Pulse analysis for Jitter, Shimmer, and Period count
-        point_process = call(
-            sound,
-            "To PointProcess (periodic, cc)",
-            pitch_floor_hz,
-            500.0,
-        )
-        n_periods = int(
-            call(
-                point_process,
-                "Get number of periods",
-                0.0,
-                0.0,
-                0.0001,
-                0.02,
-                1.3,
-            )
-        )
-
-        if n_periods < cfg.min_glottal_periods:
-            return ProsodyFeatures(
-                f0_median_hz=f0_median,
-                f0_semitone_sd=f0_semitone_sd,
-                glottal_periods_count=n_periods,
-                quality_flag="insufficient_data",
-            )
-
-        jitter_local = float(
-            call(
-                point_process,
-                "Get jitter (local)",
-                0.0,
-                0.0,
-                0.0001,
-                0.02,
-                1.3,
-            )
-            * 100.0
-        )
-
-        shimmer_local = float(
-            call(
-                [sound, point_process],
-                "Get shimmer (local)",
-                0.0,
-                0.0,
-                0.0001,
-                0.02,
-                1.3,
-                1.6,
-            )
-            * 100.0
-        )
-
-        # Harmonicity (HNR)
-        harmonicity = sound.to_harmonicity(
-            time_step=0.01,
-            minimum_pitch=pitch_floor_hz,
-        )
-        hnr_mean = float(call(harmonicity, "Get mean", 0.0, 0.0))
-
-        # Speaker-invariant articulation rate (syllables/sec via Voiced Intensity Envelope Peaks)
-        articulation_rate = compute_voiced_articulation_rate(
+        return _extract_praat_prosody_metrics(
+            parselmouth_mod=parselmouth,
+            call_fn=call,
             audio_arr=audio_arr,
             sample_rate=sample_rate,
-            voiced_mask=voiced_mask,
-            time_step_sec=time_step_sec,
+            pitch_floor_hz=pitch_floor_hz,
+            cfg=cfg,
+            voip_or_denoised=voip_or_denoised,
+            use_opensmile=use_opensmile,
         )
-
-        egemaps = extract_egemaps_spectral_features(
-            audio_arr, sample_rate=sample_rate, use_opensmile=use_opensmile
-        )
-
-        # Physiological ceiling & octave-jump gate for reverberant rooms
-        voiced_st = valid_semitones
-        octave_jump_ratio = 0.0
-        if len(voiced_st) >= 2:
-            diffs = np.abs(np.diff(voiced_st))
-            octave_jump_ratio = float(np.mean(diffs >= 10.0))
-
-        reverb_corrupted = (
-            jitter_local > cfg.max_physiological_jitter_pct
-            or shimmer_local > cfg.max_physiological_shimmer_pct
-            or octave_jump_ratio > 0.20
-        )
-
-        if reverb_corrupted:
-            return ProsodyFeatures(
-                f0_median_hz=f0_median,
-                f0_semitone_sd=f0_semitone_sd,
-                jitter_local_pct=None,
-                shimmer_local_pct=None,
-                hnr_db=None,
-                articulation_rate=articulation_rate,
-                spectral_slope_db=egemaps["spectral_slope_db"],
-                alpha_ratio_db=egemaps["alpha_ratio_db"],
-                loudness_db=egemaps["loudness_db"],
-                acoustic_snr_db=egemaps["acoustic_snr_db"],
-                glottal_periods_count=n_periods,
-                voip_or_denoised_flag=voip_or_denoised,
-                fine_wave_quality_flag="reverberant_or_corrupted",
-                quality_flag="ok",
-            )
-
-        return ProsodyFeatures(
-            f0_median_hz=f0_median,
-            f0_semitone_sd=f0_semitone_sd,
-            jitter_local_pct=None if voip_or_denoised else jitter_local,
-            shimmer_local_pct=None if voip_or_denoised else shimmer_local,
-            hnr_db=None if voip_or_denoised else hnr_mean,
-            articulation_rate=articulation_rate,
-            spectral_slope_db=egemaps["spectral_slope_db"],
-            alpha_ratio_db=egemaps["alpha_ratio_db"],
-            loudness_db=egemaps["loudness_db"],
-            acoustic_snr_db=egemaps["acoustic_snr_db"],
-            glottal_periods_count=n_periods,
-            voip_or_denoised_flag=voip_or_denoised,
-            quality_flag="ok",
-        )
-
     except Exception as exc:
         logger.warning("Praat extraction encountered error: %s", exc)
         return ProsodyFeatures(
@@ -971,73 +940,54 @@ def _estimate_frame_f0_autocorr(
     return float(sample_rate) / float(lag)
 
 
-def extract_voice_embedding(
-    audio_pcm: Union[Sequence[float], np.ndarray],
-    sample_rate: int = 16000,
+def _try_onnx_speaker_embedding(
+    arr: np.ndarray,
+    sample_rate: int,
+    onnx_path: str,
+) -> Optional[np.ndarray]:
+    """Attempt lazy ONNX speaker embedding inference; return None on failure."""
+    try:
+        import onnxruntime as ort  # type: ignore
+
+        with _ONNX_SPEAKER_LOCK:
+            sess = _ONNX_SPEAKER_CACHE.get(onnx_path)
+            if sess is None:
+                sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
+                _ONNX_SPEAKER_CACHE[onnx_path] = sess
+        inp = sess.get_inputs()[0]
+        inp_name = inp.name
+        inp_shape = inp.shape
+        if len(inp_shape) == 2:
+            feed = arr.astype(np.float32)[None, :]
+        else:
+            n_fft = 512
+            hop = max(1, int(0.010 * sample_rate))
+            win = np.hanning(n_fft)
+            fb = _build_mel_filterbank(sample_rate, n_fft, n_mels=80)
+            frames = []
+            for s in range(0, max(1, len(arr) - n_fft + 1), hop):
+                seg = arr[s : s + n_fft]
+                if len(seg) < n_fft:
+                    seg = np.pad(seg, (0, n_fft - len(seg)))
+                pwr = np.abs(np.fft.rfft(seg * win)) ** 2 + 1e-12
+                frames.append(np.log(np.dot(fb, pwr) + 1e-12))
+            feed = np.asarray(frames, dtype=np.float32)[None, :, :]
+        out = sess.run(None, {inp_name: feed})[0]
+        emb = np.asarray(out, dtype=np.float64).flatten()
+        norm = float(np.linalg.norm(emb))
+        if emb.size > 0 and np.all(np.isfinite(emb)) and norm > 1e-8:
+            return emb / norm
+    except (ImportError, OSError, RuntimeError, ValueError) as exc:
+        logger.debug("ONNX speaker embedding failed (%s); falling back to DSP embedding.", exc)
+    return None
+
+
+def _extract_dsp_voice_embedding(
+    arr: np.ndarray,
+    rms: float,
+    sample_rate: int,
 ) -> np.ndarray:
-    """Extract a deterministic 64-D L2-normalized acoustic timbre embedding over voiced frames.
-
-    Features (64-D):
-      - 24-band log-Mel DCT cepstral means (24) + stds (24) = 48
-      - Voiced F0 semitone quantiles (p10, p25, p50, p75, p90, IQR) + F0 std + voiced ratio = 8
-      - Spectral centroid (mean, std in kHz) = 2
-      - Alpha ratio (mean, std in dB / 10) = 2
-      - Spectral slope (mean, std in dB/kHz / 10) = 2
-      - Spectral 85%-rolloff (mean, std in kHz) = 2
-
-    If ``DCE_SPEAKER_ONNX_PATH`` points to a valid ONNX speaker embedding model and
-    ``onnxruntime`` is installed, lazily runs ONNX inference and L2-normalizes the output.
-    Returns a 64-D zero vector on empty, silent, or non-finite audio.
-    """
-    arr = np.asarray(audio_pcm, dtype=np.float64)
-    if arr.ndim > 1:
-        arr = np.mean(arr, axis=1)
-    if arr.size < max(32, int(0.02 * max(sample_rate, 1))) or sample_rate <= 0 or not np.all(np.isfinite(arr)):
-        return np.zeros(64, dtype=np.float64)
-
-    rms = float(np.sqrt(np.mean(arr ** 2)))
-    if rms < 1e-6:
-        return np.zeros(64, dtype=np.float64)
-
-    # Optional lazy ONNX speaker embedding backend
-    onnx_path = os.environ.get("DCE_SPEAKER_ONNX_PATH", "").strip()
-    if onnx_path and Path(onnx_path).is_file():
-        try:
-            import onnxruntime as ort  # type: ignore
-
-            with _ONNX_SPEAKER_LOCK:
-                sess = _ONNX_SPEAKER_CACHE.get(onnx_path)
-                if sess is None:
-                    sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
-                    _ONNX_SPEAKER_CACHE[onnx_path] = sess
-            inp = sess.get_inputs()[0]
-            inp_name = inp.name
-            inp_shape = inp.shape
-            if len(inp_shape) == 2:
-                feed = arr.astype(np.float32)[None, :]
-            else:
-                # Log-mel spectrogram input (1, T, n_mels)
-                n_fft = 512
-                hop = max(1, int(0.010 * sample_rate))
-                win = np.hanning(n_fft)
-                fb = _build_mel_filterbank(sample_rate, n_fft, n_mels=80)
-                frames = []
-                for s in range(0, max(1, len(arr) - n_fft + 1), hop):
-                    seg = arr[s : s + n_fft]
-                    if len(seg) < n_fft:
-                        seg = np.pad(seg, (0, n_fft - len(seg)))
-                    pwr = np.abs(np.fft.rfft(seg * win)) ** 2 + 1e-12
-                    frames.append(np.log(np.dot(fb, pwr) + 1e-12))
-                feed = np.asarray(frames, dtype=np.float32)[None, :, :]
-            out = sess.run(None, {inp_name: feed})[0]
-            emb = np.asarray(out, dtype=np.float64).flatten()
-            norm = float(np.linalg.norm(emb))
-            if emb.size > 0 and np.all(np.isfinite(emb)) and norm > 1e-8:
-                return emb / norm
-        except Exception as exc:
-            logger.debug("ONNX speaker embedding failed (%s); falling back to DSP embedding.", exc)
-
-    # Normalize amplitude for loudness-invariant timbre extraction
+    """Compute 64-D L2-normalized log-Mel DCT + F0 + spectral timbre embedding."""
     arr_norm = arr / max(rms, 1e-8)
 
     frame_len = max(64, int(round(0.025 * sample_rate)))
@@ -1052,7 +1002,6 @@ def extract_voice_embedding(
     slope_mask = (freqs >= 50.0) & (freqs <= 4000.0)
     f_khz = freqs[slope_mask] / 1000.0 if np.any(slope_mask) else np.zeros(0, dtype=np.float64)
 
-    # Precompute DCT-II matrix (24 x 24)
     k_idx = np.arange(24, dtype=np.float64)[:, None]
     n_idx = np.arange(24, dtype=np.float64)[None, :]
     dct_mat = np.cos(math.pi / 24.0 * k_idx * (n_idx + 0.5)) * math.sqrt(2.0 / 24.0)
@@ -1079,8 +1028,7 @@ def extract_voice_embedding(
         total_frames += 1
 
         spec = np.fft.rfft(seg * window, n=n_fft)
-        mag = np.abs(spec)
-        power = mag ** 2 + 1e-18
+        power = np.abs(spec) ** 2 + 1e-18
 
         mel_e = np.log(np.dot(mel_fb, power) + 1e-12)
         mel_e = mel_e - float(np.mean(mel_e))
@@ -1162,3 +1110,32 @@ def extract_voice_embedding(
     if norm < 1e-8:
         return np.zeros(64, dtype=np.float64)
     return vec / norm
+
+
+def extract_voice_embedding(
+    audio_pcm: Union[Sequence[float], np.ndarray],
+    sample_rate: int = 16000,
+) -> np.ndarray:
+    """Extract a deterministic 64-D L2-normalized acoustic timbre embedding over voiced frames.
+
+    If ``DCE_SPEAKER_ONNX_PATH`` points to a valid ONNX speaker embedding model and
+    ``onnxruntime`` is installed, lazily runs ONNX inference and L2-normalizes the output.
+    Returns a 64-D zero vector on empty, silent, or non-finite audio.
+    """
+    arr = np.asarray(audio_pcm, dtype=np.float64)
+    if arr.ndim > 1:
+        arr = np.mean(arr, axis=1)
+    if arr.size < max(32, int(0.02 * max(sample_rate, 1))) or sample_rate <= 0 or not np.all(np.isfinite(arr)):
+        return np.zeros(64, dtype=np.float64)
+
+    rms = float(np.sqrt(np.mean(arr ** 2)))
+    if rms < 1e-6:
+        return np.zeros(64, dtype=np.float64)
+
+    onnx_path = os.environ.get("DCE_SPEAKER_ONNX_PATH", "").strip()
+    if onnx_path and Path(onnx_path).is_file():
+        onnx_emb = _try_onnx_speaker_embedding(arr, sample_rate, onnx_path)
+        if onnx_emb is not None:
+            return onnx_emb
+
+    return _extract_dsp_voice_embedding(arr, rms, sample_rate)
