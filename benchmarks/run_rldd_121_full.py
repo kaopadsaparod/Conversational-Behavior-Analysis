@@ -315,18 +315,18 @@ def run_blind_stage2_verification() -> Dict[str, Any]:
             if evasion_hit:
                 break
 
-        # 2. Check cross-turn NLI self-contradiction (excluding phonetic-fragile turns)
+        # 2. Check cross-turn symmetric NLI self-contradiction on declarative statements
         if not evasion_hit and len(turns) >= 2:
             turn_clauses: List[Tuple[int, str, bool]] = []
             for t in turns:
                 raw_txt = (t.get("raw_text") or "").strip()
                 ann_txt = (t.get("annotated_text") or raw_txt).strip()
-                if len(raw_txt.split()) < 5:
+                if not NLIPreFilter.is_declarative_statement(raw_txt, min_words=5):
                     continue
                 fragile = bool(PHONETIC_TAG_RE.search(ann_txt)) and ("alt:" in ann_txt)
                 clauses = nli.split_clauses(raw_txt) or [raw_txt]
                 for c in clauses:
-                    if len(c.split()) >= 4:
+                    if NLIPreFilter.is_declarative_statement(c, min_words=4):
                         turn_clauses.append((int(t.get("turn_id", 0)), c, fragile))
 
             pairs: List[Tuple[str, str]] = []
@@ -337,15 +337,19 @@ def run_blind_stage2_verification() -> Dict[str, Any]:
                     tid_j, cl_j, frag_j = turn_clauses[j]
                     if tid_i == tid_j:
                         continue
+                    if NLIPreFilter.content_overlap_count(cl_i, cl_j) < 1:
+                        continue
                     pairs.append((cl_i, cl_j))
                     pair_meta.append((tid_i, tid_j, frag_i or frag_j))
 
             if pairs:
-                scores = nli.predict_scores_batch(pairs, batch_size=64)
-                for (c_score, e_score), (tid_i, tid_j, is_frag) in zip(scores, pair_meta):
-                    if c_score >= 0.90 and not is_frag:
+                sym_scores = nli.predict_symmetric_contradiction_batch(
+                    pairs, batch_size=64, max_entailment=0.15
+                )
+                for sym_c, (tid_i, tid_j, is_frag) in zip(sym_scores, pair_meta):
+                    if sym_c >= 0.95 and not is_frag:
                         contradiction_hit = True
-                        rationale = f"T{tid_i}->T{tid_j}: NLI contradiction ({c_score:.3f})."
+                        rationale = f"T{tid_i}->T{tid_j}: Symmetric NLI contradiction ({sym_c:.3f})."
                         break
 
         if contradiction_hit:

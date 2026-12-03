@@ -9,8 +9,8 @@
 
 | ส่วนทดสอบ | เมตริกหลักที่ได้จริง | สรุปสถานะการใช้งานจริง |
 |---|---|---|
-| **1. Unit & Integration (`pytest`)** | **180 / 180 ผ่าน (100%)** (`python -m pytest -q`, `19.85s`) | **พร้อมใช้งาน** — State machine, math core, VAD, MCP firewall, CUDA acceleration, production-hardening และ AST anti-stub ผ่านครบ |
-| **2. เกราะกันเสียงพัง (Audio Stress Test)** | VoIP/Zoom spoofed SNR ถูกจับ **10/10 (100%)** และปิด jitter/shimmer **10/10**; Reverb 0.8s ถูก flag **4/10**; 50 Hz hum @20 dB SNR `art_rate` คงที่ `3.33` | **ใช้งานได้จริง** — แต่ที่ SNR 5 dB ยังเกิด pitch octave-jump (`f0_sd` พุ่งจาก `1.12` -> `5.19`) แม้ ceiling จะช่วยตัด jitter/shimmer ออก 8/10 คลิป |
+| **1. Unit & Integration (`pytest`)** | **182 / 182 ผ่าน (100%)** (`python -m pytest -q`) | **พร้อมใช้งาน** — State machine, math core, VAD, MCP firewall, CUDA acceleration, symmetric NLI, production-hardening และ AST anti-stub ผ่านครบ |
+| **2. เกราะกันเสียงพัง (Audio Stress Test)** | VoIP/Zoom spoofed SNR ถูกจับ **10/10 (100%)** และปิด jitter/shimmer **10/10**; Reverb 0.8s ถูก flag **4/10**; 50 Hz hum @20 dB SNR `art_rate` คงที่ `3.33` | **ใช้งานได้จริง** — หลังเพิ่ม octave-jump filter (`|semitone| < 10.0` และ gating เมื่อ `>20%` frames กระโดด) ค่า `f0_sd` ที่ SNR 5 dB ลดลงจาก `5.19` -> **`2.04 st`** และตัด jitter/shimmer ออก 8/10 คลิป |
 | **3. จับคำพูดขัดแย้ง (DECODE 100 คู่ — v2)** | Stage 1 (`thr=0.72` + clause splitting + Turn-0) Recall **96.0%** (`F1=0.7218`) -> Full 2-Stage **Acc = 97.0%, F1 = 0.9691** (`TP=47, FP=0, TN=50, FN=3`, Precision **100%**) | **แม่นระดับใช้งานจริง** — ลด False Negative จาก 10 เหลือ 3 เคส และยังคง Precision 100% (FP=0) |
 | **4. วิดีโอผสม 24 คลิป (`RLDD Test/` + `Werewolf` 20s)** | **Overall (`n=24`):** Mode A `50.0%` (`FP=1`), Mode B **`58.3% Acc / 0.375 F1 / 75.0% Prec`**, Mode C `54.2% Acc / 0.353 F1`<br>**RLDD Test (`n=12`):** Mode B **100% Prec (`FP=0`), 66.7% Acc**; Mode A `50.0%` (`FP=1`) | **ผลหลังแก้ audit 7 จุด + 5-fold CV (`thr=1.8`)** — `RLDD Test/` Mode A FP ลดเหลือ 1/6 และ Mode B คง Precision 100% |
 | **5. เกม Werewolf เต็มเกม 6 เกม (`n=26` ผู้เล่น)** | **Mode A (Physio):** Acc `50.0%`, F1 `0.381`<br>**Mode B (Blind Stage 2):** Acc `65.4%`, F1 `0.471`<br>**Mode C (Fusion):** **Recall `75.0%`, F1 `0.571`, Acc `65.4%`** | **Fusion ยกระดับ Recall จาก 50% -> 75%** เมื่อติดตามผู้เล่นตลอดทั้งเกมตั้งแต่ Turn 1 จนจบ |
@@ -35,7 +35,7 @@
 
 ### 2.1 ผลรัน Automated Test Suite
 - คำสั่ง: `python -m pytest -vv` / `python -m pytest -q`
-- ผลลัพธ์ล่าสุด: **180 passed, 0 failed** (`19.85s`, รวม regression tests ใน `tests/test_production_hardening.py`, `tests/test_cuda_acceleration.py`, `tests/test_tech_debt_hardening.py` และ `test_mcp_ingest_media_allows_spoken_firewall_words`)
+- ผลลัพธ์ล่าสุด: **182 passed, 0 failed** (รวม regression tests ใน `tests/test_production_hardening.py`, `tests/test_cuda_acceleration.py`, `tests/test_tech_debt_hardening.py` และ `test_mcp_ingest_media_allows_spoken_firewall_words`)
 
 ### 2.2 ผลทดสอบการเสื่อมสภาพของเสียง (10 คลิปเสียงพูดสะอาด RAVDESS Actors 01–10)
 รันผ่านสคริปต์ `benchmarks/run_audio_robustness.py` (ใช้เวลา 3.785 วินาที):
@@ -45,7 +45,7 @@
 | **Clean (ต้นฉบับ)** | 10/10 | 59.94 dB | 1.12 st | 3.25 syl/s | 1.09% | 0/10 | 0/10 | 0/10 | 0/10 |
 | **(a1) 50Hz Hum + Fan SNR 20 dB** | 10/10 | 27.12 dB | 1.28 st | 3.33 syl/s | 1.31% | 0/10 | 0/10 | 0/10 | 0/10 |
 | **(a2) 50Hz Hum + Fan SNR 10 dB** | 10/10 | 17.26 dB | 1.37 st | 3.21 syl/s | 1.53% | 1/10 | 0/10 | 1/10 | 1/10 |
-| **(a3) 50Hz Hum + Fan SNR 5 dB** | 10/10 | 12.53 dB | 5.19 st | 3.26 syl/s | 1.17% (2 คลิปที่เหลือ) | **8/10** | 0/10 | **8/10** | **8/10** |
+| **(a3) 50Hz Hum + Fan SNR 5 dB** | 10/10 | 12.53 dB | 2.04 st | 3.26 syl/s | 1.17% (2 คลิปที่เหลือ) | **8/10** | 0/10 | **8/10** | **8/10** |
 | **(b1) Room Reverb RT60 = 0.3s** | 10/10 | 59.90 dB | 1.07 st | 3.42 syl/s | 0.87% | 0/10 | 0/10 | 0/10 | 0/10 |
 | **(b2) Room Reverb RT60 = 0.8s** | 10/10 | 59.64 dB | 1.04 st | 3.24 syl/s | 0.82% (6 คลิปที่เหลือ) | **4/10** | 0/10 | **4/10** | **4/10** |
 | **(c) Zoom/VoIP Denoised (130-3800Hz + Gate)** | 10/10 | **60.00 dB (Spoofed)** | 1.11 st | 3.24 syl/s | `None` | 0/10 | **10/10 (100%)** | **10/10 (100%)** | **10/10 (100%)** |
@@ -81,7 +81,7 @@
 
 ## 4. ผลทดสอบเต็มระบบกับวิดีโอจริง 30 คลิป (Full Multimodal + Whisper ASR + Sealed-Vault MCP)
 
-ทดสอบผ่าน State-locked 4-Tool MCP Loop (`dce_ingest_media` -> `dce_submit_verdicts` -> `dce_unlock_signals` -> `dce_slice_turn_audio`) โดยใช้ `priors_wild_video_en.json` และไม่เห็นชื่อไฟล์จริง:
+ทดสอบผ่าน State-locked 5-Tool MCP Loop (`dce_ingest_media` [+ `dce_get_job_status`] -> `dce_submit_verdicts` -> `dce_unlock_signals` -> `dce_slice_turn_audio`) โดยใช้ `priors_wild_video_en.json` และไม่เห็นชื่อไฟล์จริง:
 
 ### 4.1 ตารางผลรวม Confusion Matrix แยกตามโหมดตัดสินใจ
 
@@ -239,14 +239,14 @@
 | Evaluation | Mode | N | Confusion (`TP/FP/FN/TN`) | Accuracy [95% CI] | Balanced Acc [95% CI] | F1 [95% CI] | $p$-value (vs Majority) | Fisher Exact $p$ |
 |---|---|---:|---|---|---|---|---:|---:|
 | **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode A (Physio, `StratifiedGroupKFold(5)`) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `9 / 9 / 52 / 51` | `0.4959` `[0.4298, 0.5620]` | `0.4988` `[0.4328, 0.5646]` | `0.2278` `[0.1067, 0.3488]` | `0.6075` | `1.0000` |
-| **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode B (Blind Semantic NLI+Evasion) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `21 / 20 / 40 / 40` | `0.5041` `[0.4215, 0.5868]` | `0.5055` `[0.4225, 0.5885]` | `0.4118` `[0.2921, 0.5273]` | `0.5363` | `1.0000` |
-| **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode C (Fusion) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `28 / 30 / 33 / 30` | `0.4793` `[0.3884, 0.5702]` | `0.4795` `[0.3889, 0.5701]` | `0.4706` `[0.3652, 0.5692]` | `0.7377` | `0.7173` |
-| **Werewolf 24 Games** | Mode A (In-Game Physio Baseline) | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `8 / 18 / 24 / 60` | `0.6182` `[0.5364, 0.6909]` | `0.5096` `[0.4243, 0.6006]` | `0.2759` `[0.1224, 0.4211]` | `0.9845` | `0.8099` |
+| **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode B (Symmetric Blind Semantic NLI+Evasion) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `3 / 5 / 58 / 55` | `0.4793` `[0.4380, 0.5207]` | `0.4829` `[0.4413, 0.5245]` | `0.0870` `[0.0000, 0.1892]` | `0.7377` | `0.4909` |
+| **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode C (Fusion) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `13 / 16 / 48 / 44` | `0.4711` `[0.3967, 0.5455]` | `0.4732` `[0.3986, 0.5478]` | `0.2889` `[0.1647, 0.4048]` | `0.7934` | `0.5287` |
+| **Werewolf 24 Games** | Mode A (In-Game Physio Baseline, wild-video priors) | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `4 / 8 / 28 / 70` | `0.6727` `[0.6182, 0.7273]` | `0.5112` `[0.4487, 0.5801]` | `0.1818` `[0.0465, 0.3404]` | `0.8280` | `0.7428` |
 | **Werewolf 24 Games** | **Stage-1 Raw NLI Only (Unjudged Ablation — No Stage-2 Judge)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `29 / 78 / 3 / 0` | `0.2636` `[0.2273, 0.2909]` | `0.4531` `[0.3906, 0.5000]` | `0.4173` `[0.3704, 0.4507]` | `1.0000` | `0.0230` |
-| **Werewolf 24 Games** | **Mode B (Blind Stage-2 Deterministic Verifier)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `28 / 69 / 4 / 9` | `0.3364` `[0.2818, 0.4000]` | `0.4952` `[0.4255, 0.5585]` | `0.4341` `[0.3833, 0.4769]` | `1.0000` | `1.0000` |
-| **Werewolf 24 Games** | **Mode C (2-Stage Fusion)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `28 / 72 / 4 / 6` | `0.3091` `[0.2545, 0.3636]` | `0.4760` `[0.4099, 0.5357]` | `0.4242` `[0.3750, 0.4662]` | `1.0000` | `0.4726` |
+| **Werewolf 24 Games** | **Mode B (Symmetric Stage-2 Verifier)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `8 / 15 / 24 / 63` | `0.6455` `[0.5727, 0.7182]` | `0.5288` `[0.4463, 0.6178]` | `0.2909` `[0.1404, 0.4408]` | `0.9401` | `0.6064` |
+| **Werewolf 24 Games** | **Mode C (2-Stage Fusion)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `8 / 15 / 24 / 63` | `0.6455` `[0.5727, 0.7182]` | `0.5288` `[0.4463, 0.6178]` | `0.2909` `[0.1404, 0.4408]` | `0.9401` | `0.6064` |
 
-- **McNemar Exact Test (Werewolf 24 Games, $N=110$):** Mode A (In-Game Physio) vs Stage-1 Raw NLI Only (Unjudged Ablation): $\chi^2_{cc} = 17.8272$, exact $p = 1.69 \times 10^{-5}$ (การคัดกรอง False Positive ด้วย Stage-2 Judge จึงจำเป็นอย่างยิ่งสำหรับบทสนทนาเกมที่มีการบลัฟ/สวมบทบาท).
+- **McNemar Exact Test (Werewolf 24 Games, $N=110$):** Mode B (Symmetric Stage-2 Verifier) vs Stage-1 Raw NLI Only (Unjudged Ablation): $\chi^2_{cc} = 20.0119$, exact $p = 4.97 \times 10^{-6}$ (ลด False Positive จาก `78 -> 15` และเพิ่ม Accuracy จาก `26.4% -> 64.6%`); Mode A vs Stage-1 Raw NLI Only: $\chi^2_{cc} = 20.3789$, exact $p = 4.27 \times 10^{-6}$.
 - **ข้อสรุปเชิงสถิติ:**
   - บนคลิปศาลสั้นเดี่ยวครบทั้ง 121 คลิป (`RLDD`, $N=121$), สัญญาณสรีรวิทยาอย่างเดียว (Out-of-Fold 5-Fold CV) ได้ `Acc = 49.59%`, `Balanced Acc = 49.88%` ($p_{\text{maj}} = 0.6075$, Fisher $p = 1.0000$) ไม่แตกต่างจากโอกาสสุ่มอย่างมีนัยสำคัญ ซึ่งยืนยันจุดยืนด้าน Non-Diagnostic Telemetry อย่างเป็นรูปธรรม
   - บนเกม Werewolf 24 เกม (`N=110`, ฐานเสียงข้างมาก Good = `70.91%`), `Mode A` ได้ `Acc = 61.82%` ซึ่งต่ำกว่าฐานเสียงข้างมาก (`p_maj = 0.9845`) และได้ **`Balanced Acc = 50.96%` (`95% CI [42.43%, 60.06%]`, Fisher $p = 0.8099$)** แสดงว่าสัญญาณกายภาพเดี่ยวๆ ในเกมที่มีเสียงคุยทับซ้อนยังไม่มีนัยสำคัญทางสถิติในการแยก Werewolf ออกจาก Villager ขณะที่ Stage-1 Raw NLI โดยไม่มี Stage-2 Judge ได้ `Balanced Acc = 45.31%` (`TN = 0`) ยืนยันว่า **ต้องมี Stage-2 Semantic Judge** เท่านั้นจึงจะยกระดับความแม่นยำได้ (ดังที่แสดงในผล Blind Stage-2 6 เกม: `Mode C Balanced/Acc = 65.38%`, `Recall = 75.0%`)

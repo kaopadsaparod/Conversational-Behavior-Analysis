@@ -191,3 +191,109 @@ def test_benchmark_scripts_standalone_cli_help() -> None:
         timeout=15,
     )
     assert proc.returncode == 0, proc.stderr
+
+
+def test_praat_prosody_octave_jump_filtering() -> None:
+    """Isolated +/-12 semitone pitch jumps must not explode f0_semitone_sd; >20% jump ratio gates it to None."""
+    from types import SimpleNamespace
+    from dce.extractors.audio_dsp import _extract_praat_prosody_metrics
+    from dce.schemas import ProsodyConfig
+
+    # 120 voiced frames (1.2s at 0.01s step) around 150 Hz with 2 isolated octave-doubled frames (~300 Hz)
+    f0_vals = np.full(120, 150.0, dtype=np.float64)
+    f0_vals[1::2] = 152.0
+    f0_vals[30] = 300.0
+    f0_vals[90] = 300.0
+
+    class _FakePitch:
+        def selected_array(self):
+            pass
+
+    fake_pitch = SimpleNamespace(selected_array={"frequency": f0_vals})
+    fake_sound = SimpleNamespace(
+        to_pitch=lambda **kw: fake_pitch,
+        to_harmonicity_cc=lambda **kw: SimpleNamespace(),
+        to_harmonicity=lambda **kw: SimpleNamespace(),
+    )
+    fake_parselmouth = SimpleNamespace(Sound=lambda *args, **kw: fake_sound)
+
+    def _fake_call(obj, cmd, *args):
+        if "Get number of periods" in cmd:
+            return 40
+        if "Get jitter" in cmd:
+            return 0.01
+        if "Get shimmer" in cmd:
+            return 0.04
+        if "Get mean" in cmd:
+            return 15.0
+        return SimpleNamespace()
+
+    audio = 0.2 * np.sin(2.0 * np.pi * 150.0 * np.linspace(0.0, 1.2, int(1.2 * 16000), endpoint=False))
+    res = _extract_praat_prosody_metrics(
+        parselmouth_mod=fake_parselmouth,
+        call_fn=_fake_call,
+        audio_arr=audio,
+        sample_rate=16000,
+        pitch_floor_hz=75.0,
+        cfg=ProsodyConfig(),
+        voip_or_denoised=False,
+        use_opensmile=False,
+    )
+    assert res.f0_semitone_sd is not None
+    assert res.f0_semitone_sd < 0.5  # Not exploded by the two 300 Hz octave jumps
+
+    # Now >20% octave jumps -> f0_semitone_sd gated to None & reverb_corrupted
+    f0_noisy = np.where(np.arange(120) % 2 == 0, 150.0, 300.0)
+    fake_pitch.selected_array = {"frequency": f0_noisy}
+    res_noisy = _extract_praat_prosody_metrics(
+        parselmouth_mod=fake_parselmouth,
+        call_fn=_fake_call,
+        audio_arr=audio,
+        sample_rate=16000,
+        pitch_floor_hz=75.0,
+        cfg=ProsodyConfig(),
+        voip_or_denoised=False,
+        use_opensmile=False,
+    )
+    assert res_noisy.f0_semitone_sd is None
+    assert res_noisy.fine_wave_quality_flag == "reverberant_or_corrupted"
+
+
+def test_nli_declarative_content_overlap_and_symmetric_contradiction() -> None:
+    """Verify NLIPreFilter filters questions/self-repairs, checks content overlap, and enforces symmetry."""
+    from dce.reasoning.claims_ledger import NLIPreFilter
+
+    # 1. Declarative filtering (questions, short turns, self-corrections rejected)
+    assert NLIPreFilter.is_declarative_statement("I went to the hotel alone yesterday.")
+    assert not NLIPreFilter.is_declarative_statement("")
+    assert not NLIPreFilter.is_declarative_statement("Short turn.")
+    assert not NLIPreFilter.is_declarative_statement("Did you go to the hotel alone?")
+    assert not NLIPreFilter.is_declarative_statement("Where were you at nine o'clock")
+    assert not NLIPreFilter.is_declarative_statement("No, excuse me, basketball from seventh to tenth.")
+
+    # 2. Content-token overlap ignores stopwords and matches shared topical words
+    assert NLIPreFilter.content_overlap_count("I was at the hotel.", "I never visited the hotel.") >= 1
+    assert NLIPreFilter.content_overlap_count("I think it is fine.", "Yes, I really know that.") == 0
+
+    # 3. Symmetric contradiction rejects asymmetric hallucinations and entailment-contaminated pairs
+    asymmetric_scores = {
+        ("A", "B"): (0.98, 0.01),
+        ("B", "A"): (0.12, 0.05),
+        ("C", "D"): (0.96, 0.02),
+        ("D", "C"): (0.94, 0.03),
+        ("E", "F"): (0.95, 0.25),
+        ("F", "E"): (0.95, 0.01),
+    }
+
+    nli = NLIPreFilter(use_hf_model=False)
+    nli.predict_scores_batch = lambda pairs, batch_size=64: [  # type: ignore[method-assign]
+        asymmetric_scores[p] for p in pairs
+    ]
+
+    import pytest
+
+    assert nli.predict_symmetric_contradiction_batch([]) == []
+    out = nli.predict_symmetric_contradiction_batch([("A", "B"), ("C", "D"), ("E", "F")])
+    assert out[0] == pytest.approx(0.12)
+    assert out[1] == pytest.approx(0.94)
+    assert out[2] == pytest.approx(0.0)

@@ -5,22 +5,22 @@
       {
         "player": "Justin",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -29,23 +29,23 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Julie",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.989)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.970)"
       }
     ]
   },
@@ -54,23 +54,23 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.956)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.990); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "James",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       }
     ]
   },
@@ -80,7 +80,7 @@
       {
         "player": "Eric",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Shane",
@@ -89,18 +89,18 @@
       },
       {
         "player": "Calvin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Aaron",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Rick",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -109,8 +109,8 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Laura",
@@ -120,17 +120,17 @@
       {
         "player": "Paul",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.991)"
       },
       {
         "player": "James",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.943); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       }
     ]
   },
@@ -139,18 +139,18 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.983)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
@@ -179,8 +179,8 @@
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -189,28 +189,28 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.950)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Eric",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
         "mode_b_deceptive": true,
-        "rationale": "Unmotivated role shift (['hunter', 'tanner']) without card-swap context; High-confidence declarative self-contradiction (NLI=0.999)"
+        "rationale": "Unmotivated role shift (['hunter', 'tanner', 'werewolf']) without card-swap context; Explicit evil role claim"
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -219,8 +219,8 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Caitlynn",
@@ -229,8 +229,8 @@
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "James",
@@ -239,8 +239,8 @@
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -249,28 +249,28 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Eric",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.965)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.993)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -279,13 +279,13 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "Counter-claimed unique role 'troublemaker' (['James', 'Justin']); High-confidence declarative self-contradiction (NLI=0.956)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "James",
@@ -294,8 +294,8 @@
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -304,23 +304,23 @@
     "players": [
       {
         "player": "Pete",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Katie",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Brett",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Dustin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -330,17 +330,17 @@
       {
         "player": "Justin",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Caitlynn",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Alysha",
@@ -349,13 +349,13 @@
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -364,8 +364,8 @@
     "players": [
       {
         "player": "Caitlynn",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
@@ -374,13 +374,13 @@
       },
       {
         "player": "Alana",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -390,27 +390,27 @@
       {
         "player": "Justin",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "James",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Tyler",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.984)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -419,18 +419,18 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Eric",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
@@ -440,7 +440,7 @@
       {
         "player": "Mike",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+        "rationale": "Explicit evil role claim"
       }
     ]
   },
@@ -450,32 +450,32 @@
       {
         "player": "Sarah",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.991); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Jordan",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Haak",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.984)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Robin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.976)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Jordan",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Meryl",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -484,33 +484,33 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Julie",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.981)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Alban",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.970)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "James",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.973)"
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.982)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -519,23 +519,23 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "James",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.998)"
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.982)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -545,22 +545,22 @@
       {
         "player": "Justin",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.990)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -569,23 +569,23 @@
     "players": [
       {
         "player": "Caitlynn",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Alana",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.995)"
       }
     ]
   },
@@ -594,23 +594,23 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Paul",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   },
@@ -619,13 +619,13 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Meghan",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Caitlynn",
@@ -635,7 +635,7 @@
       {
         "player": "Mike",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "rationale": "Explicit evil role claim"
       }
     ]
   },
@@ -650,22 +650,22 @@
       {
         "player": "Eric",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Paul",
         "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.994); Explicit evil role claim"
+        "rationale": "Explicit evil role claim"
       },
       {
         "player": "Mitchell",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.993)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       },
       {
         "player": "Mike",
-        "mode_b_deceptive": true,
-        "rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+        "mode_b_deceptive": false,
+        "rationale": "Consistent claims / accounted swaps."
       }
     ]
   }

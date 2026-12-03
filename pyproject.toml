@@ -35,9 +35,15 @@ dev = [
     "pytest>=8.0",
 ]
 audio = [
+    "av>=11.0",
     "faster-whisper",
     "praat-parselmouth",
     "onnxruntime",
+]
+nli = [
+    "transformers>=4.40",
+    "torch>=2.2",
+    "sentencepiece",
 ]
 cuda = [
     "nvidia-cublas-cu12; platform_system != 'Darwin'",

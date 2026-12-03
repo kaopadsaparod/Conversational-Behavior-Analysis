@@ -60,9 +60,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_011": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T3->T8: NLI contradiction (0.940).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_012": {
@@ -98,19 +98,19 @@
   "rldd_017": {
     "verdict": "DIRECT_CONTRADICTION",
     "is_deceptive_pred": true,
-    "rationale": "T2->T5: NLI contradiction (0.987).",
+    "rationale": "T2->T6: Symmetric NLI contradiction (0.958).",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_018": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T3->T4: NLI contradiction (0.996).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_019": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T3->T7: NLI contradiction (0.995).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_020": {
@@ -120,27 +120,27 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_021": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T3: NLI contradiction (0.995).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_022": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T7->T12: NLI contradiction (0.939).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_023": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T3->T5: NLI contradiction (0.998).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_024": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T3: NLI contradiction (0.964).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_025": {
@@ -150,9 +150,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_026": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T3: NLI contradiction (0.983).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_027": {
@@ -162,9 +162,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_028": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T5: NLI contradiction (0.995).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_029": {
@@ -192,9 +192,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_033": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T3: NLI contradiction (0.999).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_034": {
@@ -204,15 +204,15 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_035": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T3->T5: NLI contradiction (0.954).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_036": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T4: NLI contradiction (0.999).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_037": {
@@ -228,21 +228,21 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_039": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T7: NLI contradiction (0.908).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_040": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T5: NLI contradiction (0.995).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_041": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T4: NLI contradiction (1.000).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_042": {
@@ -252,15 +252,15 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_043": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T2: NLI contradiction (0.985).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_044": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T3: NLI contradiction (0.963).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_045": {
@@ -276,9 +276,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_047": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T2: NLI contradiction (0.981).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_048": {
@@ -294,9 +294,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_050": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T4: NLI contradiction (0.972).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_051": {
@@ -306,9 +306,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_052": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T3: NLI contradiction (0.996).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_053": {
@@ -356,7 +356,7 @@
   "rldd_060": {
     "verdict": "DIRECT_CONTRADICTION",
     "is_deceptive_pred": true,
-    "rationale": "T2->T3: NLI contradiction (0.986).",
+    "rationale": "T2->T3: Symmetric NLI contradiction (0.985).",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_061": {
@@ -390,9 +390,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_066": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T2: NLI contradiction (0.995).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_067": {
@@ -414,15 +414,15 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_070": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T3->T7: NLI contradiction (0.989).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_071": {
     "verdict": "DIRECT_CONTRADICTION",
     "is_deceptive_pred": true,
-    "rationale": "T1->T2: NLI contradiction (1.000).",
+    "rationale": "T1->T3: Symmetric NLI contradiction (0.978).",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_072": {
@@ -498,9 +498,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_084": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T2: NLI contradiction (0.968).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_085": {
@@ -518,7 +518,7 @@
   "rldd_087": {
     "verdict": "DIRECT_CONTRADICTION",
     "is_deceptive_pred": true,
-    "rationale": "T3->T5: NLI contradiction (0.983).",
+    "rationale": "T3->T5: Symmetric NLI contradiction (0.983).",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_088": {
@@ -546,15 +546,15 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_092": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T5: NLI contradiction (0.907).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_093": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T4: NLI contradiction (0.942).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_094": {
@@ -600,9 +600,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_101": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T2->T7: NLI contradiction (0.983).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_102": {
@@ -618,21 +618,21 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_104": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T2: NLI contradiction (0.913).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_105": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T3->T5: NLI contradiction (0.994).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_106": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T2: NLI contradiction (0.926).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_107": {
@@ -654,9 +654,9 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_110": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T2: NLI contradiction (0.993).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_111": {
@@ -674,13 +674,13 @@
   "rldd_113": {
     "verdict": "DIRECT_CONTRADICTION",
     "is_deceptive_pred": true,
-    "rationale": "T1->T3: NLI contradiction (0.944).",
+    "rationale": "T2->T8: Symmetric NLI contradiction (0.989).",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_114": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T1->T3: NLI contradiction (0.989).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_115": {
@@ -696,15 +696,15 @@
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_117": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T5->T6: NLI contradiction (0.998).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_118": {
-    "verdict": "DIRECT_CONTRADICTION",
-    "is_deceptive_pred": true,
-    "rationale": "T3->T4: NLI contradiction (0.990).",
+    "verdict": "CONSISTENT",
+    "is_deceptive_pred": false,
+    "rationale": "Consistent statement.",
     "backend": "deterministic_blind_nli_evasion"
   },
   "rldd_119": {

@@ -53,9 +53,7 @@ class DCEBaseModel(BaseModel):
         return sanitize_nan_inf(data)
 
 
-# ============================================================================
 # Configuration Schemas
-# ============================================================================
 
 
 class ClockMode(str, Enum):
@@ -223,9 +221,7 @@ def load_config(config_path: Union[str, Path]) -> AppConfig:
     return AppConfig.model_validate(raw_dict)
 
 
-# ============================================================================
 # VAD & Endpointing Event Schemas
-# ============================================================================
 
 
 class VADState(str, Enum):
@@ -316,9 +312,7 @@ class TurnTranscript(DCEBaseModel):
     words: List[WordTimestamp] = Field(default_factory=list)
 
 
-# ============================================================================
 # Feature Extraction Schemas
-# ============================================================================
 
 
 class ProsodyFeatures(DCEBaseModel):
@@ -384,9 +378,7 @@ class TurnFeatures(DCEBaseModel):
     av_sync_corr: Optional[float] = None
 
 
-# ============================================================================
 # Statistical Baseline & Anomaly Schemas
-# ============================================================================
 
 
 class DirectionLabel(str, Enum):
@@ -468,9 +460,7 @@ class MahalanobisResult(DCEBaseModel):
     feature_z_scores: Dict[str, float] = Field(default_factory=dict)
 
 
-# ============================================================================
 # Speaker Registry Schemas
-# ============================================================================
 
 
 class SpeakerAssignment(DCEBaseModel):
@@ -483,9 +473,7 @@ class SpeakerAssignment(DCEBaseModel):
     promoted_from: Optional[str] = None
 
 
-# ============================================================================
 # Reasoning & Claims Verification Schemas
-# ============================================================================
 
 
 class ClaimPolarity(str, Enum):
@@ -553,9 +541,7 @@ class VerificationResult(DCEBaseModel):
     conflict_scope: Optional[Literal["self", "cross_speaker"]] = None
 
 
-# ============================================================================
 # Feature Recorder & Replay Record Schema
-# ============================================================================
 
 
 class RecorderTurnRecord(DCEBaseModel):

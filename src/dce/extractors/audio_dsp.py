@@ -599,8 +599,18 @@ def _extract_praat_prosody_metrics(
     trimmed_f0 = np.where(trimmed_voiced_mask, f0_values, 0.0)
     semitones = f0_to_semitones(trimmed_f0, f0_median)
     valid_semitones = semitones[np.isfinite(semitones)]
+    # Reject isolated pitch octave-doubling/halving tracking errors (|st| >= 10 st from turn median)
+    # before computing f0_semitone_sd so SNR <= 5 dB noise spikes do not explode pitch dispersion.
+    octave_jump_ratio = (
+        float(np.mean(np.abs(np.diff(valid_semitones)) >= 10.0))
+        if len(valid_semitones) >= 2
+        else 0.0
+    )
+    clean_semitones = valid_semitones[np.abs(valid_semitones) < 10.0]
     f0_semitone_sd: Optional[float] = (
-        float(np.std(valid_semitones)) if (voiced_sec >= 0.8 and len(valid_semitones) > 1) else None
+        float(np.std(clean_semitones))
+        if (voiced_sec >= 0.8 and len(clean_semitones) > 1 and octave_jump_ratio <= 0.20)
+        else None
     )
 
     point_process = call_fn(sound, "To PointProcess (periodic, cc)", pitch_floor_hz, 500.0)
@@ -630,11 +640,6 @@ def _extract_praat_prosody_metrics(
         audio_arr, sample_rate=sample_rate, use_opensmile=use_opensmile
     )
 
-    octave_jump_ratio = (
-        float(np.mean(np.abs(np.diff(valid_semitones)) >= 10.0))
-        if len(valid_semitones) >= 2
-        else 0.0
-    )
     reverb_corrupted = (
         jitter_local > cfg.max_physiological_jitter_pct
         or shimmer_local > cfg.max_physiological_shimmer_pct

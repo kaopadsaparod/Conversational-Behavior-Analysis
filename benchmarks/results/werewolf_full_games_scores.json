@@ -1,39 +1,39 @@
 {
   "n_games": 24,
   "n_players": 110,
-  "elapsed_sec": 74.07,
+  "elapsed_sec": 68.82,
   "mode_a": {
     "n": 110,
-    "tp": 8,
-    "fp": 18,
-    "tn": 60,
-    "fn": 24,
-    "precision": 0.3077,
-    "recall": 0.25,
-    "f1": 0.2759,
-    "accuracy": 0.6182
+    "tp": 4,
+    "fp": 8,
+    "tn": 70,
+    "fn": 28,
+    "precision": 0.3333,
+    "recall": 0.125,
+    "f1": 0.1818,
+    "accuracy": 0.6727
   },
   "mode_b": {
     "n": 110,
-    "tp": 28,
-    "fp": 69,
-    "tn": 9,
-    "fn": 4,
-    "precision": 0.2887,
-    "recall": 0.875,
-    "f1": 0.4341,
-    "accuracy": 0.3364
+    "tp": 8,
+    "fp": 15,
+    "tn": 63,
+    "fn": 24,
+    "precision": 0.3478,
+    "recall": 0.25,
+    "f1": 0.2909,
+    "accuracy": 0.6455
   },
   "mode_c": {
     "n": 110,
-    "tp": 28,
-    "fp": 72,
-    "tn": 6,
-    "fn": 4,
-    "precision": 0.28,
-    "recall": 0.875,
-    "f1": 0.4242,
-    "accuracy": 0.3091
+    "tp": 8,
+    "fp": 15,
+    "tn": 63,
+    "fn": 24,
+    "precision": 0.3478,
+    "recall": 0.25,
+    "f1": 0.2909,
+    "accuracy": 0.6455
   },
   "games": [
     {
@@ -212,16 +212,19 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 36,
-      "role_claims": [],
+      "role_claims": [
+        "seer",
+        "werewolf"
+      ],
       "nli_self_conflicts": 71,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 1,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game3",
@@ -234,11 +237,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 1,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game3",
@@ -247,17 +250,19 @@
       "is_deceptive": false,
       "turns": 26,
       "role_claims": [
-        "werewolf"
+        "werewolf",
+        "seer",
+        "tanner"
       ],
       "nli_self_conflicts": 54,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 1,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game3",
@@ -270,11 +275,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 1,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -282,16 +287,18 @@
       "role": "Drunk",
       "is_deceptive": false,
       "turns": 25,
-      "role_claims": [],
+      "role_claims": [
+        "drunk"
+      ],
       "nli_self_conflicts": 48,
       "unique_role_clash": false,
       "phys_anomalies": 3,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 2,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -302,13 +309,13 @@
       "role_claims": [],
       "nli_self_conflicts": 11,
       "unique_role_clash": false,
-      "phys_anomalies": 2,
+      "phys_anomalies": 3,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 2,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.989)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -319,13 +326,13 @@
       "role_claims": [],
       "nli_self_conflicts": 54,
       "unique_role_clash": false,
-      "phys_anomalies": 4,
+      "phys_anomalies": 2,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 2,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -334,17 +341,18 @@
       "is_deceptive": false,
       "turns": 25,
       "role_claims": [
-        "robber"
+        "robber",
+        "tanner"
       ],
       "nli_self_conflicts": 73,
       "unique_role_clash": false,
-      "phys_anomalies": 3,
+      "phys_anomalies": 2,
       "mode_a": true,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 2,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.970)"
     },
     {
       "game_id": "Game3",
@@ -352,16 +360,18 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 21,
-      "role_claims": [],
+      "role_claims": [
+        "robber"
+      ],
       "nli_self_conflicts": 42,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 3,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.956)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game3",
@@ -380,7 +390,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 3,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.990); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game3",
@@ -393,11 +403,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 3,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game3",
@@ -406,6 +416,7 @@
       "is_deceptive": false,
       "turns": 26,
       "role_claims": [
+        "troublemaker",
         "werewolf"
       ],
       "nli_self_conflicts": 71,
@@ -416,7 +427,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 3,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -424,7 +435,9 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 13,
-      "role_claims": [],
+      "role_claims": [
+        "werewolf"
+      ],
       "nli_self_conflicts": 15,
       "unique_role_clash": false,
       "phys_anomalies": 0,
@@ -433,7 +446,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 4,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -442,6 +455,7 @@
       "is_deceptive": false,
       "turns": 9,
       "role_claims": [
+        "robber",
         "werewolf"
       ],
       "nli_self_conflicts": 2,
@@ -465,11 +479,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 4,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -477,16 +491,18 @@
       "role": "Seer",
       "is_deceptive": false,
       "turns": 22,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 26,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 4,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -494,16 +510,18 @@
       "role": "Villager",
       "is_deceptive": false,
       "turns": 13,
-      "role_claims": [],
+      "role_claims": [
+        "villager"
+      ],
       "nli_self_conflicts": 8,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 4,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -514,13 +532,13 @@
       "role_claims": [],
       "nli_self_conflicts": 94,
       "unique_role_clash": false,
-      "phys_anomalies": 6,
+      "phys_anomalies": 2,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 5,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -529,12 +547,13 @@
       "is_deceptive": false,
       "turns": 13,
       "role_claims": [
-        "insomniac"
+        "insomniac",
+        "robber"
       ],
       "nli_self_conflicts": 22,
       "unique_role_clash": false,
-      "phys_anomalies": 2,
-      "mode_a": true,
+      "phys_anomalies": 1,
+      "mode_a": false,
       "mode_b": false,
       "mode_c": false,
       "stage1_raw_nli": true,
@@ -547,16 +566,19 @@
       "role": "Seer",
       "is_deceptive": false,
       "turns": 40,
-      "role_claims": [],
+      "role_claims": [
+        "seer",
+        "tanner"
+      ],
       "nli_self_conflicts": 86,
-      "unique_role_clash": false,
-      "phys_anomalies": 6,
+      "unique_role_clash": true,
+      "phys_anomalies": 3,
       "mode_a": true,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 5,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.991)"
     },
     {
       "game_id": "Game1",
@@ -568,14 +590,14 @@
         "seer"
       ],
       "nli_self_conflicts": 19,
-      "unique_role_clash": false,
-      "phys_anomalies": 3,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "unique_role_clash": true,
+      "phys_anomalies": 1,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 5,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -588,13 +610,13 @@
       ],
       "nli_self_conflicts": 27,
       "unique_role_clash": false,
-      "phys_anomalies": 5,
+      "phys_anomalies": 2,
       "mode_a": true,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 5,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.943); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game1",
@@ -605,13 +627,13 @@
       "role_claims": [],
       "nli_self_conflicts": 44,
       "unique_role_clash": false,
-      "phys_anomalies": 5,
+      "phys_anomalies": 2,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 6,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -622,13 +644,13 @@
       "role_claims": [],
       "nli_self_conflicts": 58,
       "unique_role_clash": false,
-      "phys_anomalies": 7,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "phys_anomalies": 1,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 6,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -636,16 +658,18 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 41,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 59,
       "unique_role_clash": false,
-      "phys_anomalies": 5,
+      "phys_anomalies": 2,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 6,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.983)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -656,10 +680,10 @@
       "role_claims": [],
       "nli_self_conflicts": 22,
       "unique_role_clash": false,
-      "phys_anomalies": 5,
-      "mode_a": true,
+      "phys_anomalies": 1,
+      "mode_a": false,
       "mode_b": false,
-      "mode_c": true,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 6,
       "mode_b_rationale": "Consistent claims / accounted swaps."
@@ -670,13 +694,15 @@
       "role": "Robber",
       "is_deceptive": false,
       "turns": 19,
-      "role_claims": [],
+      "role_claims": [
+        "robber"
+      ],
       "nli_self_conflicts": 16,
       "unique_role_clash": false,
-      "phys_anomalies": 4,
+      "phys_anomalies": 2,
       "mode_a": true,
       "mode_b": false,
-      "mode_c": true,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 7,
       "mode_b_rationale": "Consistent claims / accounted swaps."
@@ -692,8 +718,8 @@
       ],
       "nli_self_conflicts": 9,
       "unique_role_clash": false,
-      "phys_anomalies": 4,
-      "mode_a": true,
+      "phys_anomalies": 0,
+      "mode_a": false,
       "mode_b": false,
       "mode_c": false,
       "stage1_raw_nli": true,
@@ -709,8 +735,8 @@
       "role_claims": [],
       "nli_self_conflicts": 5,
       "unique_role_clash": false,
-      "phys_anomalies": 2,
-      "mode_a": true,
+      "phys_anomalies": 0,
+      "mode_a": false,
       "mode_b": false,
       "mode_c": false,
       "stage1_raw_nli": true,
@@ -728,13 +754,13 @@
       ],
       "nli_self_conflicts": 22,
       "unique_role_clash": false,
-      "phys_anomalies": 4,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "phys_anomalies": 0,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 7,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -742,16 +768,18 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 27,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 31,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 8,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.950)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -764,11 +792,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 8,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -776,16 +804,18 @@
       "role": "Robber",
       "is_deceptive": false,
       "turns": 33,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 40,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 8,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -795,7 +825,8 @@
       "turns": 29,
       "role_claims": [
         "hunter",
-        "tanner"
+        "tanner",
+        "werewolf"
       ],
       "nli_self_conflicts": 47,
       "unique_role_clash": false,
@@ -805,7 +836,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 8,
-      "mode_b_rationale": "Unmotivated role shift (['hunter', 'tanner']) without card-swap context; High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Unmotivated role shift (['hunter', 'tanner', 'werewolf']) without card-swap context; Explicit evil role claim"
     },
     {
       "game_id": "Game4",
@@ -818,11 +849,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 8,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -835,11 +866,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 9,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -869,11 +900,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 9,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -881,7 +912,9 @@
       "role": "Minion",
       "is_deceptive": true,
       "turns": 8,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 0,
       "unique_role_clash": false,
       "phys_anomalies": 0,
@@ -898,16 +931,20 @@
       "role": "Drunk",
       "is_deceptive": false,
       "turns": 18,
-      "role_claims": [],
+      "role_claims": [
+        "robber",
+        "werewolf",
+        "drunk"
+      ],
       "nli_self_conflicts": 19,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 9,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game3",
@@ -922,11 +959,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 10,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game3",
@@ -941,11 +978,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 10,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.965)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game3",
@@ -953,16 +990,18 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 12,
-      "role_claims": [],
+      "role_claims": [
+        "troublemaker"
+      ],
       "nli_self_conflicts": 21,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 10,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.993)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game3",
@@ -975,11 +1014,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 10,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game3",
@@ -992,11 +1031,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 10,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -1011,11 +1050,11 @@
       "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 11,
-      "mode_b_rationale": "Counter-claimed unique role 'troublemaker' (['James', 'Justin']); High-confidence declarative self-contradiction (NLI=0.956)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -1035,7 +1074,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 11,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game6",
@@ -1062,16 +1101,19 @@
       "role": "Insomniac",
       "is_deceptive": false,
       "turns": 29,
-      "role_claims": [],
+      "role_claims": [
+        "tanner",
+        "robber"
+      ],
       "nli_self_conflicts": 50,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 11,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -1080,17 +1122,18 @@
       "is_deceptive": false,
       "turns": 36,
       "role_claims": [
+        "robber",
         "tanner"
       ],
       "nli_self_conflicts": 59,
-      "unique_role_clash": false,
-      "phys_anomalies": 4,
+      "unique_role_clash": true,
+      "phys_anomalies": 2,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 12,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -1099,17 +1142,18 @@
       "is_deceptive": false,
       "turns": 58,
       "role_claims": [
-        "seer"
+        "seer",
+        "tanner"
       ],
       "nli_self_conflicts": 92,
-      "unique_role_clash": false,
-      "phys_anomalies": 5,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "unique_role_clash": true,
+      "phys_anomalies": 0,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 12,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -1117,16 +1161,18 @@
       "role": "Seer",
       "is_deceptive": false,
       "turns": 51,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 92,
-      "unique_role_clash": false,
-      "phys_anomalies": 3,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "unique_role_clash": true,
+      "phys_anomalies": 0,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 12,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -1134,16 +1180,19 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 31,
-      "role_claims": [],
+      "role_claims": [
+        "drunk",
+        "robber"
+      ],
       "nli_self_conflicts": 38,
-      "unique_role_clash": false,
-      "phys_anomalies": 2,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "unique_role_clash": true,
+      "phys_anomalies": 0,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 12,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1162,7 +1211,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 13,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -1170,16 +1219,18 @@
       "role": "Tanner",
       "is_deceptive": false,
       "turns": 19,
-      "role_claims": [],
+      "role_claims": [
+        "tanner"
+      ],
       "nli_self_conflicts": 32,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 13,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1187,16 +1238,18 @@
       "role": "Robber",
       "is_deceptive": false,
       "turns": 36,
-      "role_claims": [],
+      "role_claims": [
+        "drunk"
+      ],
       "nli_self_conflicts": 55,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 13,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1226,11 +1279,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 13,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1239,17 +1292,18 @@
       "is_deceptive": false,
       "turns": 31,
       "role_claims": [
-        "seer"
+        "seer",
+        "drunk"
       ],
       "nli_self_conflicts": 72,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 13,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -1260,13 +1314,13 @@
       "role_claims": [],
       "nli_self_conflicts": 14,
       "unique_role_clash": false,
-      "phys_anomalies": 9,
+      "phys_anomalies": 3,
       "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 14,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -1277,10 +1331,10 @@
       "role_claims": [],
       "nli_self_conflicts": 20,
       "unique_role_clash": false,
-      "phys_anomalies": 6,
-      "mode_a": true,
+      "phys_anomalies": 0,
+      "mode_a": false,
       "mode_b": false,
-      "mode_c": true,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 14,
       "mode_b_rationale": "Consistent claims / accounted swaps."
@@ -1294,13 +1348,13 @@
       "role_claims": [],
       "nli_self_conflicts": 41,
       "unique_role_clash": false,
-      "phys_anomalies": 4,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "phys_anomalies": 0,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 14,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game1",
@@ -1311,13 +1365,13 @@
       "role_claims": [],
       "nli_self_conflicts": 6,
       "unique_role_clash": false,
-      "phys_anomalies": 6,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "phys_anomalies": 1,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 14,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -1336,7 +1390,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 15,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game6",
@@ -1344,16 +1398,18 @@
       "role": "Seer",
       "is_deceptive": false,
       "turns": 30,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 39,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 15,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -1361,7 +1417,9 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 25,
-      "role_claims": [],
+      "role_claims": [
+        "minion"
+      ],
       "nli_self_conflicts": 69,
       "unique_role_clash": false,
       "phys_anomalies": 0,
@@ -1370,7 +1428,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 15,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game6",
@@ -1383,11 +1441,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 15,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game6",
@@ -1400,11 +1458,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 15,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.984)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1412,16 +1470,18 @@
       "role": "Insomniac",
       "is_deceptive": false,
       "turns": 23,
-      "role_claims": [],
+      "role_claims": [
+        "insomniac"
+      ],
       "nli_self_conflicts": 25,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 16,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1429,16 +1489,18 @@
       "role": "Seer",
       "is_deceptive": false,
       "turns": 19,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 51,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 16,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1447,17 +1509,18 @@
       "is_deceptive": false,
       "turns": 14,
       "role_claims": [
+        "troublemaker",
         "villager"
       ],
       "nli_self_conflicts": 27,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 16,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1465,7 +1528,9 @@
       "role": "Villager",
       "is_deceptive": false,
       "turns": 24,
-      "role_claims": [],
+      "role_claims": [
+        "villager"
+      ],
       "nli_self_conflicts": 22,
       "unique_role_clash": false,
       "phys_anomalies": 0,
@@ -1482,7 +1547,9 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 29,
-      "role_claims": [],
+      "role_claims": [
+        "werewolf"
+      ],
       "nli_self_conflicts": 57,
       "unique_role_clash": false,
       "phys_anomalies": 0,
@@ -1491,7 +1558,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 16,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -1501,17 +1568,18 @@
       "turns": 21,
       "role_claims": [
         "minion",
+        "robber",
         "drunk"
       ],
       "nli_self_conflicts": 40,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 17,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.991); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -1520,17 +1588,18 @@
       "is_deceptive": false,
       "turns": 39,
       "role_claims": [
-        "seer"
+        "seer",
+        "robber"
       ],
       "nli_self_conflicts": 100,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 17,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1545,11 +1614,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 17,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.984)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1557,16 +1626,18 @@
       "role": "Seer",
       "is_deceptive": false,
       "turns": 17,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 26,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 17,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.976)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1575,17 +1646,18 @@
       "is_deceptive": false,
       "turns": 39,
       "role_claims": [
-        "seer"
+        "seer",
+        "robber"
       ],
       "nli_self_conflicts": 100,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 17,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.992)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1593,16 +1665,18 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 23,
-      "role_claims": [],
+      "role_claims": [
+        "troublemaker"
+      ],
       "nli_self_conflicts": 34,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 17,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1614,14 +1688,14 @@
         "drunk"
       ],
       "nli_self_conflicts": 97,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 18,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1629,16 +1703,18 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 14,
-      "role_claims": [],
+      "role_claims": [
+        "insomniac"
+      ],
       "nli_self_conflicts": 5,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 18,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.981)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1646,16 +1722,18 @@
       "role": "Insomniac",
       "is_deceptive": false,
       "turns": 8,
-      "role_claims": [],
+      "role_claims": [
+        "insomniac"
+      ],
       "nli_self_conflicts": 4,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 18,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.970)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1663,16 +1741,18 @@
       "role": "Seer",
       "is_deceptive": false,
       "turns": 26,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 37,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 18,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.973)"
     },
     {
       "game_id": "Game2",
@@ -1680,16 +1760,20 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 28,
-      "role_claims": [],
+      "role_claims": [
+        "seer",
+        "robber",
+        "drunk"
+      ],
       "nli_self_conflicts": 33,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 18,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1702,11 +1786,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 18,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.982)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game7",
@@ -1714,16 +1798,18 @@
       "role": "Seer",
       "is_deceptive": false,
       "turns": 19,
-      "role_claims": [],
+      "role_claims": [
+        "seer"
+      ],
       "nli_self_conflicts": 19,
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 19,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game7",
@@ -1736,11 +1822,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 19,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.988)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game7",
@@ -1748,16 +1834,18 @@
       "role": "Tanner",
       "is_deceptive": false,
       "turns": 25,
-      "role_claims": [],
+      "role_claims": [
+        "tanner"
+      ],
       "nli_self_conflicts": 44,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 19,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.998)"
     },
     {
       "game_id": "Game7",
@@ -1765,16 +1853,18 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 15,
-      "role_claims": [],
+      "role_claims": [
+        "tanner"
+      ],
       "nli_self_conflicts": 18,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 19,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.982)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1784,17 +1874,18 @@
       "turns": 26,
       "role_claims": [
         "insomniac",
+        "werewolf",
         "tanner"
       ],
       "nli_self_conflicts": 62,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 20,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.991)"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game2",
@@ -1802,16 +1893,18 @@
       "role": "Tanner",
       "is_deceptive": false,
       "turns": 26,
-      "role_claims": [],
+      "role_claims": [
+        "tanner"
+      ],
       "nli_self_conflicts": 41,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 20,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.995)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1824,11 +1917,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 20,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.990)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1841,11 +1934,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 20,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1858,11 +1951,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 21,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1875,11 +1968,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 21,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1890,13 +1983,13 @@
       "role_claims": [],
       "nli_self_conflicts": 15,
       "unique_role_clash": false,
-      "phys_anomalies": 2,
-      "mode_a": true,
-      "mode_b": true,
-      "mode_c": true,
+      "phys_anomalies": 1,
+      "mode_a": false,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 21,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -1909,13 +2002,13 @@
       ],
       "nli_self_conflicts": 67,
       "unique_role_clash": false,
-      "phys_anomalies": 1,
+      "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 21,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.996)"
+      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.995)"
     },
     {
       "game_id": "Game4",
@@ -1923,16 +2016,18 @@
       "role": "Tanner",
       "is_deceptive": false,
       "turns": 30,
-      "role_claims": [],
+      "role_claims": [
+        "tanner"
+      ],
       "nli_self_conflicts": 58,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 22,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -1945,11 +2040,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 22,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=1.000)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -1961,14 +2056,14 @@
         "tanner"
       ],
       "nli_self_conflicts": 80,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 22,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -1983,11 +2078,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 22,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -2000,11 +2095,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 23,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -2017,11 +2112,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 23,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.997)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game2",
@@ -2046,7 +2141,10 @@
       "role": "Tanner",
       "is_deceptive": false,
       "turns": 34,
-      "role_claims": [],
+      "role_claims": [
+        "werewolf",
+        "tanner"
+      ],
       "nli_self_conflicts": 83,
       "unique_role_clash": false,
       "phys_anomalies": 0,
@@ -2055,7 +2153,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 23,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game4",
@@ -2064,7 +2162,8 @@
       "is_deceptive": true,
       "turns": 30,
       "role_claims": [
-        "villager"
+        "villager",
+        "insomniac"
       ],
       "nli_self_conflicts": 19,
       "unique_role_clash": false,
@@ -2082,7 +2181,12 @@
       "role": "Werewolf",
       "is_deceptive": true,
       "turns": 33,
-      "role_claims": [],
+      "role_claims": [
+        "seer",
+        "robber",
+        "villager",
+        "werewolf"
+      ],
       "nli_self_conflicts": 65,
       "unique_role_clash": false,
       "phys_anomalies": 0,
@@ -2091,7 +2195,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 24,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.998)"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game4",
@@ -2100,17 +2204,19 @@
       "is_deceptive": false,
       "turns": 38,
       "role_claims": [
-        "werewolf"
+        "troublemaker",
+        "werewolf",
+        "villager"
       ],
       "nli_self_conflicts": 66,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
       "mode_b": true,
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 24,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.994); Explicit evil role claim"
+      "mode_b_rationale": "Explicit evil role claim"
     },
     {
       "game_id": "Game4",
@@ -2119,17 +2225,18 @@
       "is_deceptive": false,
       "turns": 46,
       "role_claims": [
+        "troublemaker",
         "tanner"
       ],
       "nli_self_conflicts": 68,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 24,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.993)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     },
     {
       "game_id": "Game4",
@@ -2137,16 +2244,19 @@
       "role": "Tanner",
       "is_deceptive": false,
       "turns": 39,
-      "role_claims": [],
+      "role_claims": [
+        "troublemaker",
+        "tanner"
+      ],
       "nli_self_conflicts": 60,
-      "unique_role_clash": false,
+      "unique_role_clash": true,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": true,
-      "mode_c": true,
+      "mode_b": false,
+      "mode_c": false,
       "stage1_raw_nli": true,
       "game_num": 24,
-      "mode_b_rationale": "High-confidence declarative self-contradiction (NLI=0.999)"
+      "mode_b_rationale": "Consistent claims / accounted swaps."
     }
   ],
   "stage1_raw_nli": {
@@ -2159,198 +2269,5 @@
     "recall": 0.9062,
     "f1": 0.4173,
     "accuracy": 0.2636
-  },
-  "significance": {
-    "mode_a_ci": {
-      "n": 110,
-      "n_pos": 32,
-      "n_neg": 78,
-      "majority_baseline": 0.7091,
-      "n_boot": 10000,
-      "accuracy": 0.6182,
-      "accuracy_ci95": [
-        0.5364,
-        0.6909
-      ],
-      "balanced_accuracy": 0.5096,
-      "balanced_accuracy_ci95": [
-        0.4243,
-        0.6006
-      ],
-      "f1": 0.2759,
-      "f1_ci95": [
-        0.1224,
-        0.4211
-      ],
-      "precision": 0.3077,
-      "precision_ci95": [
-        0.15,
-        0.4667
-      ],
-      "recall": 0.25,
-      "recall_ci95": [
-        0.0938,
-        0.4062
-      ],
-      "confusion": {
-        "tp": 8,
-        "fp": 18,
-        "fn": 24,
-        "tn": 60
-      },
-      "p_value_vs_chance": 0.9845317888399925,
-      "p_value_vs_majority": 0.9845317888399925,
-      "p_fisher": 0.8098600786496497
-    },
-    "stage1_raw_nli_ci": {
-      "n": 110,
-      "n_pos": 32,
-      "n_neg": 78,
-      "majority_baseline": 0.7091,
-      "n_boot": 10000,
-      "accuracy": 0.2636,
-      "accuracy_ci95": [
-        0.2273,
-        0.2909
-      ],
-      "balanced_accuracy": 0.4531,
-      "balanced_accuracy_ci95": [
-        0.3906,
-        0.5
-      ],
-      "f1": 0.4173,
-      "f1_ci95": [
-        0.3704,
-        0.4507
-      ],
-      "precision": 0.271,
-      "precision_ci95": [
-        0.2427,
-        0.2909
-      ],
-      "recall": 0.9062,
-      "recall_ci95": [
-        0.7812,
-        1.0
-      ],
-      "confusion": {
-        "tp": 29,
-        "fp": 78,
-        "fn": 3,
-        "tn": 0
-      },
-      "p_value_vs_chance": 1.0,
-      "p_value_vs_majority": 1.0,
-      "p_fisher": 0.022982114725233985
-    },
-    "mode_b_ci": {
-      "n": 110,
-      "n_pos": 32,
-      "n_neg": 78,
-      "majority_baseline": 0.7091,
-      "n_boot": 10000,
-      "accuracy": 0.3364,
-      "accuracy_ci95": [
-        0.2818,
-        0.4
-      ],
-      "balanced_accuracy": 0.4952,
-      "balanced_accuracy_ci95": [
-        0.4255,
-        0.5585
-      ],
-      "f1": 0.4341,
-      "f1_ci95": [
-        0.3833,
-        0.4769
-      ],
-      "precision": 0.2887,
-      "precision_ci95": [
-        0.2553,
-        0.3191
-      ],
-      "recall": 0.875,
-      "recall_ci95": [
-        0.75,
-        0.9688
-      ],
-      "confusion": {
-        "tp": 28,
-        "fp": 69,
-        "fn": 4,
-        "tn": 9
-      },
-      "p_value_vs_chance": 0.9999999999999999,
-      "p_value_vs_majority": 0.9999999999999999,
-      "p_fisher": 1.0
-    },
-    "mode_c_ci": {
-      "n": 110,
-      "n_pos": 32,
-      "n_neg": 78,
-      "majority_baseline": 0.7091,
-      "n_boot": 10000,
-      "accuracy": 0.3091,
-      "accuracy_ci95": [
-        0.2545,
-        0.3636
-      ],
-      "balanced_accuracy": 0.476,
-      "balanced_accuracy_ci95": [
-        0.4099,
-        0.5357
-      ],
-      "f1": 0.4242,
-      "f1_ci95": [
-        0.375,
-        0.4662
-      ],
-      "precision": 0.28,
-      "precision_ci95": [
-        0.25,
-        0.3069
-      ],
-      "recall": 0.875,
-      "recall_ci95": [
-        0.75,
-        0.9688
-      ],
-      "confusion": {
-        "tp": 28,
-        "fp": 72,
-        "fn": 4,
-        "tn": 6
-      },
-      "p_value_vs_chance": 1.0,
-      "p_value_vs_majority": 1.0,
-      "p_fisher": 0.4726069493490725
-    },
-    "mcnemar_a_vs_s1": {
-      "n": 110,
-      "both_correct": 8,
-      "a_only_correct": 60,
-      "b_only_correct": 21,
-      "both_wrong": 21,
-      "chi2_cc": 17.8272,
-      "p_value_exact": 1.69358312158601e-05
-    },
-    "mcnemar_b_vs_s1": {
-      "n": 110,
-      "both_correct": 28,
-      "a_only_correct": 9,
-      "b_only_correct": 1,
-      "both_wrong": 72,
-      "chi2_cc": 4.9,
-      "p_value_exact": 0.021484375
-    },
-    "mcnemar_c_vs_a": {
-      "n": 110,
-      "both_correct": 11,
-      "a_only_correct": 23,
-      "b_only_correct": 57,
-      "both_wrong": 19,
-      "chi2_cc": 13.6125,
-      "p_value_exact": 0.0001831165641297511
-    }
   }
 }

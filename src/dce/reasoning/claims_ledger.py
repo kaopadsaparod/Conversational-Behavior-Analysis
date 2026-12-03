@@ -409,6 +409,84 @@ class NLIPreFilter:
         clauses = [p.strip() for p in parts if len(p.strip()) >= 3]
         return clauses if clauses else [cleaned]
 
+    _CONTENT_STOPWORDS: Set[str] = {
+        "i", "me", "my", "mine", "myself", "you", "your", "yours", "yourself",
+        "he", "him", "his", "she", "her", "hers", "it", "its", "we", "us", "our",
+        "they", "them", "their", "the", "a", "an", "and", "or", "but", "if", "so",
+        "to", "of", "in", "on", "at", "for", "with", "from", "by", "about", "as",
+        "is", "am", "are", "was", "were", "be", "been", "being", "have", "has", "had",
+        "do", "does", "did", "will", "would", "shall", "should", "can", "could",
+        "may", "might", "must", "that", "this", "these", "those", "there", "here",
+        "then", "than", "when", "where", "what", "which", "who", "whom", "why", "how",
+        "just", "like", "well", "um", "uh", "oh", "yeah", "yes", "no", "not", "don't",
+        "didn't", "doesn't", "won't", "can't", "isn't", "wasn't", "aren't", "weren't",
+        "i'm", "i've", "i'd", "i'll", "it's", "that's", "there's", "he's", "she's",
+        "we're", "they're", "you're", "really", "very", "know", "think",
+        "said", "say", "says", "going", "got", "get", "one", "two", "also", "too",
+        "right", "okay", "ok", "actually", "basically", "kind", "sort", "mean",
+    }
+
+    _QUESTION_START_RE = re.compile(
+        r"^(?:do|does|did|is|are|was|were|have|has|had|can|could|would|will|should|"
+        r"who|what|where|when|why|how)\b",
+        re.IGNORECASE,
+    )
+
+    _SELF_CORRECTION_RE = re.compile(
+        r"\b(?:excuse me|i mean|sorry|let me rephrase|correction)\b",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def is_declarative_statement(cls, text: str, min_words: int = 5) -> bool:
+        """Return True if text is a declarative statement rather than a question or self-repair."""
+        cleaned = (text or "").strip()
+        if not cleaned or "?" in cleaned:
+            return False
+        if cls._QUESTION_START_RE.match(cleaned) or cls._SELF_CORRECTION_RE.search(cleaned):
+            return False
+        return len(cleaned.split()) >= min_words
+
+    @classmethod
+    def extract_content_tokens(cls, text: str) -> Set[str]:
+        """Extract non-stopword content tokens (>= 3 chars) for topic-overlap gating."""
+        return {
+            tok
+            for tok in re.findall(r"[a-z0-9']+", (text or "").lower())
+            if len(tok) >= 3 and tok not in cls._CONTENT_STOPWORDS
+        }
+
+    @classmethod
+    def content_overlap_count(cls, text_a: str, text_b: str) -> int:
+        """Return the number of shared non-stopword content tokens between two texts."""
+        return len(cls.extract_content_tokens(text_a) & cls.extract_content_tokens(text_b))
+
+    def predict_symmetric_contradiction_batch(
+        self,
+        pairs: Sequence[Tuple[str, str]],
+        batch_size: int = 64,
+        max_entailment: float = 0.15,
+    ) -> List[float]:
+        """Score bidirectional contradiction: min(P_contra(A,B), P_contra(B,A)) gated by low entailment.
+
+        True logical contradictions are symmetric, whereas cross-encoder false positives on
+        unrelated conversational turns are typically asymmetric or accompanied by entailment.
+        """
+        if not pairs:
+            return []
+        rev_pairs = [(h, p) for p, h in pairs]
+        fwd_scores = self.predict_scores_batch(pairs, batch_size=batch_size)
+        rev_scores = self.predict_scores_batch(rev_pairs, batch_size=batch_size)
+        out: List[float] = []
+        for (c_fwd, e_fwd), (c_rev, e_rev) in zip(fwd_scores, rev_scores):
+            if (e_fwd is not None and e_fwd >= max_entailment) or (
+                e_rev is not None and e_rev >= max_entailment
+            ):
+                out.append(0.0)
+            else:
+                out.append(min(c_fwd, c_rev))
+        return out
+
     def predict_scores_batch(
         self,
         pairs: Sequence[Tuple[str, str]],

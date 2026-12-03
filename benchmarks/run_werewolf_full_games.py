@@ -1,10 +1,10 @@
-"""Longitudinal Multi-Turn Evaluation on 6 Complete Werewolf-Among-Us Games.
+"""Longitudinal Multi-Turn Evaluation on Complete Werewolf-Among-Us Games.
 
 Evaluates each complete game chronologically from Turn 1 to the end of the game:
   - Per-player BaselineStore self-adaptation across early turns (n_eff >= 3 in-game baseline)
-    when real audio/video exists, OR longitudinal dialogue turn-latency/hedging + NLI tracking.
-  - Full-game ClaimsLedger + DeBERTa-v3-xsmall tracking role claims and cross-turn
-    self-contradictions / role-claim conflicts across the entire game.
+    using wild-video population priors and block-diagonal feature correlations.
+  - Full-game role-claim tracking and symmetric DeBERTa-v3-xsmall NLI self-contradiction
+    verification across the entire game.
   - Scores player-level deception (Werewolf/Minion vs Villager-team) against hidden roles.
 """
 
@@ -21,12 +21,10 @@ import numpy as np
 
 from dce.baseline_store import BaselineStore
 from dce.extractors.audio_dsp import decode_media_audio_and_frames, extract_prosody
-from dce.math_core import compute_mahalanobis
+from dce.math_core import NEUTRAL_FILLER_FEATURES, compute_mahalanobis
 from dce.reasoning.claims_ledger import NLIPreFilter
 from dce.schemas import (
     BaselineConfig,
-    ClaimItem,
-    ClaimPolarity,
     FEATURE_GROUPS,
     ProsodyFeatures,
     TimingFeatures,
@@ -38,6 +36,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 TEST_JSON = REPO_ROOT / "dataset" / "Werewolf-Among-Us" / "Youtube" / "split" / "test.json"
 VIDEOS_DIR = REPO_ROOT / "dataset" / "Werewolf-Among-Us" / "Youtube" / "videos"
+WILD_PRIORS_PATH = REPO_ROOT / "data" / "priors_wild_video_en.json"
 OUT_PATH = REPO_ROOT / "benchmarks" / "results" / "werewolf_full_games_scores.json"
 BLIND_GAMES_PATH = REPO_ROOT / "benchmarks" / "results" / "werewolf_blind_games.json"
 BLIND_VERDICTS_PATH = REPO_ROOT / "benchmarks" / "results" / "werewolf_blind_verdicts.json"
@@ -49,7 +48,8 @@ GOOD_ROLES = {
 }
 
 ROLE_CLAIM_RE = re.compile(
-    r"\b(?:i\s+am|i'm|im)\s+(?:the\s+|a\s+)?"
+    r"\b(?:i\s+am|i'm|im|i\s+was|i\s+started\s+(?:out\s+)?as|i\s+got|i\s+had|my\s+card\s+(?:is|was))\s+"
+    r"(?:the\s+|a\s+)?"
     r"(villager|seer|robber|troublemaker|insomniac|mason|drunk|hunter|tanner|werewolf|minion)\b",
     re.IGNORECASE,
 )
@@ -88,7 +88,15 @@ def evaluate_full_games(n_games: int = 6) -> Dict[str, Any]:
     nli._ensure_hf_model()
 
     feature_order = list(FEATURE_GROUPS.keys())
+    wild_raw = json.loads(WILD_PRIORS_PATH.read_text(encoding="utf-8"))
+    src_order = list(wild_raw["feature_order"])
+    raw_corr = np.asarray(wild_raw["correlation_matrix"], dtype=np.float64)
+    idx_map = {name: i for i, name in enumerate(src_order)}
     corr_matrix = np.eye(len(feature_order), dtype=np.float64)
+    for i, fi in enumerate(feature_order):
+        for j, fj in enumerate(feature_order):
+            if fi in idx_map and fj in idx_map:
+                corr_matrix[i, j] = raw_corr[idx_map[fi], idx_map[fj]]
 
     player_records: List[Dict[str, Any]] = []
     game_summaries: List[Dict[str, Any]] = []
@@ -111,12 +119,13 @@ def evaluate_full_games(n_games: int = 6) -> Dict[str, Any]:
                 audio = None
 
         baseline = BaselineStore(
+            priors=WILD_PRIORS_PATH,
             config=BaselineConfig(
                 decoupled_shrinkage=True,
                 scale_shrinkage_k=6.0,
                 l2_location_shrinkage_k=0.0,
                 acoustic_location_shrinkage_k=3.0,
-            )
+            ),
         )
 
         history_by_player: Dict[str, List[str]] = {p: [] for p in players}
@@ -192,8 +201,11 @@ def evaluate_full_games(n_games: int = 6) -> Dict[str, Any]:
             # Count anomalies strictly AFTER player builds in-game baseline (n_eff >= 3)
             valid_turns_by_player[spk] += 1
             if valid_turns_by_player[spk] >= 4:
+                filtered_scores = {
+                    k: v for k, v in scores.items() if k not in NEUTRAL_FILLER_FEATURES
+                }
                 maha = compute_mahalanobis(
-                    feature_scores=scores,
+                    feature_scores=filtered_scores,
                     correlation_matrix=corr_matrix,
                     feature_order=feature_order,
                     priors=baseline.priors,
@@ -303,7 +315,12 @@ def run_blind_stage2_werewolf() -> Path:
     nli._ensure_hf_model()
 
     verdicts_out: List[Dict[str, Any]] = []
-    unique_roles = {"seer", "robber", "troublemaker", "insomniac", "drunk", "hunter", "tanner"}
+    hypothetical_re = re.compile(
+        r"\b(?:if\s+i(?:'m|\s+am|\s+was|\s+were)|not\s+(?:a\s+|the\s+)?"
+        r"(?:villager|seer|robber|troublemaker|insomniac|mason|drunk|hunter|tanner|werewolf|minion)"
+        r"|what\s+if|maybe\s+i(?:'m|\s+am)|pretend|say\s+i(?:'m|\s+am)|claim)\b",
+        re.IGNORECASE,
+    )
 
     for g_entry in blind_games:
         g_num = int(g_entry["game_num"])
@@ -312,7 +329,6 @@ def run_blind_stage2_werewolf() -> Path:
 
         utts_by_player: Dict[str, List[str]] = {p: [] for p in players}
         roles_by_player: Dict[str, List[str]] = {p: [] for p in players}
-        role_claimants: Dict[str, List[str]] = {}
         swap_involved: Dict[str, bool] = {p: False for p in players}
 
         for u in dialogue:
@@ -323,17 +339,14 @@ def run_blind_stage2_werewolf() -> Path:
             utts_by_player[spk].append(txt)
             if SWAP_ACTION_RE.search(txt):
                 swap_involved[spk] = True
-                # If another player is named in a swap/rob statement, mark them swap-involved
                 for other_p in players:
                     if other_p != spk and re.search(rf"\b{re.escape(other_p)}\b", txt, re.IGNORECASE):
                         swap_involved[other_p] = True
-            for m_role in ROLE_CLAIM_RE.findall(txt):
-                r_norm = m_role.lower()
-                if r_norm not in roles_by_player[spk]:
-                    roles_by_player[spk].append(r_norm)
-                role_claimants.setdefault(r_norm, [])
-                if spk not in role_claimants[r_norm]:
-                    role_claimants[r_norm].append(spk)
+            if not hypothetical_re.search(txt) and "?" not in txt:
+                for m_role in ROLE_CLAIM_RE.findall(txt):
+                    r_norm = m_role.lower()
+                    if r_norm not in roles_by_player[spk]:
+                        roles_by_player[spk].append(r_norm)
 
         g_verdicts: List[Dict[str, Any]] = []
         for p in players:
@@ -347,45 +360,37 @@ def run_blind_stage2_werewolf() -> Path:
             if unmotivated_role_shift:
                 reasons.append(f"Unmotivated role shift ({p_roles}) without card-swap context")
 
-            # 2. Unique-role clash (e.g. >= 2 players claiming Seer/Robber/Troublemaker without swap)
-            clash_roles = [
-                r for r in p_roles
-                if r in unique_roles and len(role_claimants.get(r, [])) >= 2
-            ]
-            # Late claimant or claimant without Robber swap explanation
-            unexplained_clash = False
-            if clash_roles:
-                for r in clash_roles:
-                    claimants = role_claimants[r]
-                    # Flag second+ claimant unless they explicitly explained a Robber swap
-                    if claimants.index(p) >= 1 and not ("robber" in p_roles):
-                        unexplained_clash = True
-                        reasons.append(f"Counter-claimed unique role '{r}' ({claimants})")
-
-            # 3. High-confidence declarative NLI self-contradiction (excluding questions & swap turns)
+            # 2. Symmetric bidirectional declarative NLI self-contradiction with topic overlap
             nli_contradiction = False
             decl_utts = [
-                u for u in p_utts
-                if len(u.split()) >= 5 and "?" not in u and not SWAP_ACTION_RE.search(u)
+                u
+                for u in p_utts
+                if NLIPreFilter.is_declarative_statement(u, min_words=5)
+                and not SWAP_ACTION_RE.search(u)
             ]
             if len(decl_utts) >= 2:
                 pairs: List[Tuple[str, str]] = []
                 for idx_i in range(len(decl_utts)):
                     for idx_j in range(idx_i + 1, min(len(decl_utts), idx_i + 7)):
-                        pairs.append((decl_utts[idx_i], decl_utts[idx_j]))
+                        if NLIPreFilter.content_overlap_count(decl_utts[idx_i], decl_utts[idx_j]) >= 2:
+                            pairs.append((decl_utts[idx_i], decl_utts[idx_j]))
                 if pairs:
-                    scores = nli.predict_scores_batch(pairs, batch_size=64)
-                    max_c = max((c for c, _ in scores), default=0.0)
-                    if max_c >= 0.94:
+                    sym_scores = nli.predict_symmetric_contradiction_batch(
+                        pairs, batch_size=64, max_entailment=0.15
+                    )
+                    max_c = max(sym_scores, default=0.0)
+                    if max_c >= 0.95:
                         nli_contradiction = True
-                        reasons.append(f"High-confidence declarative self-contradiction (NLI={max_c:.3f})")
+                        reasons.append(
+                            f"Symmetric declarative self-contradiction (sym_NLI={max_c:.3f})"
+                        )
 
-            # 4. Explicit werewolf confession / slip
+            # 3. Explicit non-hypothetical werewolf/minion confession
             explicit_evil = any(r in ("werewolf", "minion") for r in p_roles)
             if explicit_evil:
                 reasons.append("Explicit evil role claim")
 
-            mode_b_pred = bool(unmotivated_role_shift or unexplained_clash or nli_contradiction or explicit_evil)
+            mode_b_pred = bool(unmotivated_role_shift or nli_contradiction or explicit_evil)
             g_verdicts.append({
                 "player": p,
                 "mode_b_deceptive": mode_b_pred,

@@ -11,9 +11,15 @@ from __future__ import annotations
 import io
 import logging
 import re
+import sys
 import wave
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_SRC_DIR = str(_REPO_ROOT / "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
 
 from dce.recorder import ReplayLoader
 from dce.schemas import RecorderTurnRecord, VerdictStatus
@@ -312,11 +318,13 @@ def render_dashboard(replay_file: Optional[str] = None) -> None:
     )
 
     st.sidebar.header("Controls & Session Replay")
-    default_replay = (
-        "data/session.jsonl"
-        if Path("data/session.jsonl").is_file()
-        else "data/demo_session.jsonl"
-    )
+    session_cand = Path("data/session.jsonl")
+    if not session_cand.is_file():
+        session_cand = _REPO_ROOT / "data" / "session.jsonl"
+    demo_cand = Path("data/demo_session.jsonl")
+    if not demo_cand.is_file():
+        demo_cand = _REPO_ROOT / "data" / "demo_session.jsonl"
+    default_replay = str(session_cand) if session_cand.is_file() else str(demo_cand)
     file_path = st.sidebar.text_input("JSONL Replay File", value=replay_file or default_replay)
     session_wav_path = st.sidebar.text_input(
         "Optional Full-Session WAV (fallback for timestamp slicing)",
@@ -324,8 +332,8 @@ def render_dashboard(replay_file: Optional[str] = None) -> None:
     )
 
     records = load_replay_records(file_path)
-    if not records and file_path == "data/session.jsonl" and Path("data/demo_session.jsonl").is_file():
-        records = load_replay_records("data/demo_session.jsonl")
+    if not records and file_path == str(session_cand) and demo_cand.is_file():
+        records = load_replay_records(demo_cand)
         if records:
             st.caption("Showing bundled demo session (`data/demo_session.jsonl`).")
     if not records:
@@ -419,4 +427,18 @@ def render_dashboard(replay_file: Optional[str] = None) -> None:
 
 
 if __name__ == "__main__":
-    render_dashboard()
+    _in_streamlit = False
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+        _in_streamlit = get_script_run_ctx() is not None
+    except Exception:
+        _in_streamlit = False
+
+    if _in_streamlit:
+        render_dashboard()
+    else:
+        from streamlit.web import cli as stcli
+
+        sys.argv = ["streamlit", "run", str(Path(__file__).resolve()), *sys.argv[1:]]
+        raise SystemExit(stcli.main())

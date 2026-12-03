@@ -64,9 +64,7 @@ from dce.vad_endpointing import (
 logger = logging.getLogger(__name__)
 
 
-# ============================================================================
 # Top-Level Picklable Worker Functions for Windows Spawn Multiprocessing
-# ============================================================================
 
 
 def audio_worker_process(
@@ -236,9 +234,7 @@ def reasoning_worker_process(
             break
 
 
-# ============================================================================
 # Master Orchestration Pipeline
-# ============================================================================
 
 _CLOSED_QUESTION_STARTERS = frozenset({
     "do", "does", "did", "is", "are", "was", "were",

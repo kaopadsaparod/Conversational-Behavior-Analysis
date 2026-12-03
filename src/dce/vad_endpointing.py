@@ -217,17 +217,13 @@ class DualLevelEndpointTracker:
 
         chunk_end_ns = chunk.pts_ns + chunk_duration_ns
 
-        # --------------------------------------------------------------------
         # 1. IDLE State Handling
-        # --------------------------------------------------------------------
         if self._state == VADState.IDLE:
             if chunk.vad_prob >= self._config.speech_prob_on:
                 self._start_turn(chunk, pcm_array, chunk_end_ns)
             return emitted_events
 
-        # --------------------------------------------------------------------
         # 2. Check Maximum Turn Duration (Forced Split)
-        # --------------------------------------------------------------------
         current_turn_duration_ms = (chunk_end_ns - self._turn_start_ns) / 1_000_000.0
         if current_turn_duration_ms >= self._config.max_turn_ms:
             # Commit turn immediately due to max duration
@@ -242,9 +238,7 @@ class DualLevelEndpointTracker:
         # Always buffer audio during active turn
         self._audio_chunks.append(pcm_array)
 
-        # --------------------------------------------------------------------
         # 3. SPEAKING State Handling
-        # --------------------------------------------------------------------
         if self._state == VADState.SPEAKING:
             if chunk.vad_prob >= self._config.speech_prob_off:
                 # Active speech frame
@@ -295,9 +289,7 @@ class DualLevelEndpointTracker:
 
             return emitted_events
 
-        # --------------------------------------------------------------------
         # 4. SOFT_PAUSE State Handling
-        # --------------------------------------------------------------------
         if self._state == VADState.SOFT_PAUSE:
             if chunk.vad_prob >= self._config.speech_prob_on:
                 # Resume speech: Hysteresis exit back to SPEAKING
