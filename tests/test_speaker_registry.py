@@ -12,7 +12,6 @@ from __future__ import annotations
 import math
 
 import numpy as np
-import pytest
 
 from dce.schemas import SpeakerRegistryConfig
 from dce.speaker_registry import SpeakerRegistry

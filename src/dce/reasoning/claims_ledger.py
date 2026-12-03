@@ -427,13 +427,15 @@ class NLIPreFilter:
     }
 
     _QUESTION_START_RE = re.compile(
-        r"^(?:do|does|did|is|are|was|were|have|has|had|can|could|would|will|should|"
-        r"who|what|where|when|why|how)\b",
+        r"^(?:"
+        r"(?:who|what|where|when|why|how)(?:'(?:s|re|d|ll)\b|\s+(?:do|does|did|is|are|was|were|have|has|had|can|could|would|will|should|isn't|aren't|wasn't|weren't|don't|doesn't|didn't|won't|wouldn't|can't|couldn't)\b)"
+        r"|(?:do|does|did|is|are|was|were|have|has|had|can|could|would|will|should|isn't|aren't|wasn't|weren't|don't|doesn't|didn't)\s+(?:you|he|she|it|we|they|i|there|that|this|anyone|anybody|someone)\b"
+        r")",
         re.IGNORECASE,
     )
 
     _SELF_CORRECTION_RE = re.compile(
-        r"\b(?:excuse me|i mean|sorry|let me rephrase|correction)\b",
+        r"\b(?:excuse me|let me rephrase|correction|i meant|sorry,\s*i\s+meant|wait,\s*no)\b",
         re.IGNORECASE,
     )
 
@@ -449,12 +451,21 @@ class NLIPreFilter:
 
     @classmethod
     def extract_content_tokens(cls, text: str) -> Set[str]:
-        """Extract non-stopword content tokens (>= 3 chars) for topic-overlap gating."""
-        return {
+        """Extract non-stopword content tokens for topic-overlap gating (ASCII & Unicode-aware)."""
+        lowered = (text or "").lower()
+        tokens: Set[str] = {
             tok
-            for tok in re.findall(r"[a-z0-9']+", (text or "").lower())
+            for tok in re.findall(r"[a-z0-9']+", lowered)
             if len(tok) >= 3 and tok not in cls._CONTENT_STOPWORDS
         }
+        for run in re.findall(r"[^\x00-\x7f]+", lowered):
+            cleaned_run = re.sub(r"[^\w]+", "", run)
+            if len(cleaned_run) >= 2:
+                tokens.add(cleaned_run)
+                if len(cleaned_run) >= 4:
+                    for i in range(len(cleaned_run) - 2):
+                        tokens.add(cleaned_run[i : i + 3])
+        return tokens
 
     @classmethod
     def content_overlap_count(cls, text_a: str, text_b: str) -> int:
@@ -474,9 +485,11 @@ class NLIPreFilter:
         """
         if not pairs:
             return []
-        rev_pairs = [(h, p) for p, h in pairs]
-        fwd_scores = self.predict_scores_batch(pairs, batch_size=batch_size)
-        rev_scores = self.predict_scores_batch(rev_pairs, batch_size=batch_size)
+        n = len(pairs)
+        combined = list(pairs) + [(h, p) for p, h in pairs]
+        all_scores = self.predict_scores_batch(combined, batch_size=batch_size)
+        fwd_scores = all_scores[:n]
+        rev_scores = all_scores[n:]
         out: List[float] = []
         for (c_fwd, e_fwd), (c_rev, e_rev) in zip(fwd_scores, rev_scores):
             if (e_fwd is not None and e_fwd >= max_entailment) or (

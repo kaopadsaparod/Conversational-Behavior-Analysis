@@ -17,12 +17,10 @@ import math
 from typing import List
 
 import numpy as np
-import pytest
 
 from dce.schemas import (
     CancelSpeculativeEvent,
     HardTurnCommitEvent,
-    PauseRecord,
     SpeculativeTriggerEvent,
     VADChunkResult,
     VadConfig,
@@ -195,7 +193,7 @@ def test_forced_split_at_max_turn_duration() -> None:
     # 25,000ms / 20ms = 1250 chunks
     # Feed 1250 chunks of continuous speech
     commits: List[HardTurnCommitEvent] = []
-    for i in range(1251):
+    for _ in range(1251):
         chunk = VADChunkResult(pts_ns=current_ns, vad_prob=0.90, is_speech=True, is_overlap=False)
         evs = tracker.process_chunk(chunk, pcm)
         for ev in evs:

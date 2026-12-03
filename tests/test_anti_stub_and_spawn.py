@@ -9,7 +9,6 @@ and validates that FeatureRecorder rejects NaN and Inf via allow_nan=False.
 from __future__ import annotations
 
 import ast
-import math
 import multiprocessing
 from pathlib import Path
 from typing import List

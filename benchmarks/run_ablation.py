@@ -15,7 +15,7 @@ import json
 import logging
 import re
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Set
+from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -629,7 +629,7 @@ def main() -> None:
     results = evaluate_loso(records)
 
     print("\n=== Discourse Consistency Engine - Ablation Results ===")
-    for key, m in results.items():
+    for _key, m in results.items():
         print(f"[{m.condition_name}] Turns: {m.total_turns} | Anomalies: {m.anomalies_detected} | Contradictions: {m.contradictions_flagged}")
 
     if args.stratified:

@@ -16,15 +16,12 @@ from pathlib import Path
 from typing import List
 
 import numpy as np
-import pytest
 
 from dce.clock import ClockMode
 from dce.pipeline import DiscourseConsistencyPipeline
 from dce.recorder import ReplayLoader
 from dce.schemas import (
     AppConfig,
-    ClockConfig,
-    DirectionLabel,
     VadConfig,
     VisionFeatures,
 )

@@ -7,7 +7,6 @@ and strict anti-stub / NaN-safety guarantees.
 from __future__ import annotations
 
 import ast
-import math
 import queue
 import time
 from pathlib import Path
@@ -15,26 +14,16 @@ from pathlib import Path
 import pytest
 from dce.clock import ClockMode, MasterClock, PolicyQueue, QueuePolicy
 from dce.schemas import (
-    AppConfig,
     CancelSpeculativeEvent,
-    ClaimExtractionResponse,
-    ClaimItem,
     ConsistencyVerificationResponse,
     DirectionLabel,
     HardTurnCommitEvent,
-    MahalanobisResult,
     PauseRecord,
     ProsodyFeatures,
     SpeakerAssignment,
     SpeculativeTriggerEvent,
-    TurnFeatures,
-    TurnTranscript,
-    VADChunkResult,
-    VADState,
     VerdictStatus,
-    VisionFeatures,
     load_config,
-    sanitize_nan_inf,
 )
 
 

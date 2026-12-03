@@ -28,11 +28,8 @@ import logging
 import math
 import os
 import re
-import subprocess
 import sys
-import tempfile
 import threading
-import time
 import uuid
 import wave
 from pathlib import Path
@@ -2109,7 +2106,9 @@ def run_stdio_server(store: Optional[DCESessionStore] = None) -> None:
                 resp = handle_jsonrpc_request(
                     msg,
                     store=store,
-                    progress_callback=lambda notif: _write_frame(notif, use_content_length=use_cl),
+                    progress_callback=lambda notif, _cl=use_cl: _write_frame(
+                        notif, use_content_length=_cl
+                    ),
                 )
                 if resp is not None:
                     _write_frame(resp, use_content_length=use_cl)

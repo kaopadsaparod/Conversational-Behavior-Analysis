@@ -10,9 +10,7 @@ from __future__ import annotations
 
 import multiprocessing
 from pathlib import Path
-from typing import Dict
 
-import pytest
 
 from dce.pipeline import reasoning_worker_process, vision_worker_process
 from dce.schemas import TurnTranscript

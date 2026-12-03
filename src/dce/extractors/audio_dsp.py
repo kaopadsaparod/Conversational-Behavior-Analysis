@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 
 from dce.math_core import f0_to_semitones
-from dce.schemas import ASRResult, ProsodyConfig, ProsodyFeatures, TurnTranscript, WordTimestamp
+from dce.schemas import ASRResult, ProsodyConfig, ProsodyFeatures, WordTimestamp
 
 logger = logging.getLogger(__name__)
 

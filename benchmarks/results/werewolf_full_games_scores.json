@@ -16,24 +16,24 @@
   "mode_b": {
     "n": 110,
     "tp": 8,
-    "fp": 15,
-    "tn": 63,
+    "fp": 17,
+    "tn": 61,
     "fn": 24,
-    "precision": 0.3478,
+    "precision": 0.32,
     "recall": 0.25,
-    "f1": 0.2909,
-    "accuracy": 0.6455
+    "f1": 0.2807,
+    "accuracy": 0.6273
   },
   "mode_c": {
     "n": 110,
     "tp": 8,
-    "fp": 15,
-    "tn": 63,
+    "fp": 17,
+    "tn": 61,
     "fn": 24,
-    "precision": 0.3478,
+    "precision": 0.32,
     "recall": 0.25,
-    "f1": 0.2909,
-    "accuracy": 0.6455
+    "f1": 0.2807,
+    "accuracy": 0.6273
   },
   "games": [
     {
@@ -294,11 +294,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 3,
       "mode_a": true,
-      "mode_b": false,
-      "mode_c": false,
+      "mode_b": true,
+      "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 2,
-      "mode_b_rationale": "Consistent claims / accounted swaps."
+      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.996)"
     },
     {
       "game_id": "Game1",
@@ -1226,11 +1226,11 @@
       "unique_role_clash": false,
       "phys_anomalies": 0,
       "mode_a": false,
-      "mode_b": false,
-      "mode_c": false,
+      "mode_b": true,
+      "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 13,
-      "mode_b_rationale": "Consistent claims / accounted swaps."
+      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.997)"
     },
     {
       "game_id": "Game2",
@@ -1752,7 +1752,7 @@
       "mode_c": true,
       "stage1_raw_nli": true,
       "game_num": 18,
-      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.973)"
+      "mode_b_rationale": "Symmetric declarative self-contradiction (sym_NLI=0.972)"
     },
     {
       "game_id": "Game2",

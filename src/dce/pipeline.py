@@ -18,18 +18,16 @@ from typing import Any, Deque, Dict, List, Literal, Optional, Sequence, Tuple, U
 import numpy as np
 
 from dce.baseline_store import BaselineStore
-from dce.clock import ClockMode, MasterClock, PolicyQueue
+from dce.clock import MasterClock
 from dce.extractors.audio_dsp import extract_prosody, extract_voice_embedding, transcribe_audio
 from dce.extractors.vision_face import extract_vision_frame
 from dce.math_core import (
     expand_correlation_matrix,
     load_priors_correlation_matrix,
-    normalized_av_xcorr,
     score_mahalanobis_with_polarity,
 )
 from dce.reasoning.claims_ledger import ClaimsLedger, NLIPreFilter, should_skip_extraction
 from dce.reasoning.llm_adapter import LLMAdapter
-from dce.reasoning.templates import generate_physical_explanation
 from dce.recorder import FeatureRecorder
 from dce.schemas import (
     AppConfig,
@@ -39,9 +37,7 @@ from dce.schemas import (
     ConsistencyVerificationResponse,
     FEATURE_GROUPS,
     HardTurnCommitEvent,
-    MahalanobisResult,
     ProsodyConfig,
-    ProsodyFeatures,
     ReasoningConfig,
     RecorderTurnRecord,
     SpeakerAssignment,

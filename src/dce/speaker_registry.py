@@ -9,8 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-import math
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
 

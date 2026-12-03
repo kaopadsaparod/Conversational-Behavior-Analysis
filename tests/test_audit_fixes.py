@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 import sys
 import types
-from typing import Any, List
+from pathlib import Path
+from typing import List
 from unittest.mock import MagicMock
 
 import numpy as np

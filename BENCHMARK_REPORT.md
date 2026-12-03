@@ -12,7 +12,7 @@
 | **1. Unit & Integration (`pytest`)** | **182 / 182 ผ่าน (100%)** (`python -m pytest -q`) | **พร้อมใช้งาน** — State machine, math core, VAD, MCP firewall, CUDA acceleration, symmetric NLI, production-hardening และ AST anti-stub ผ่านครบ |
 | **2. เกราะกันเสียงพัง (Audio Stress Test)** | VoIP/Zoom spoofed SNR ถูกจับ **10/10 (100%)** และปิด jitter/shimmer **10/10**; Reverb 0.8s ถูก flag **4/10**; 50 Hz hum @20 dB SNR `art_rate` คงที่ `3.33` | **ใช้งานได้จริง** — หลังเพิ่ม octave-jump filter (`|semitone| < 10.0` และ gating เมื่อ `>20%` frames กระโดด) ค่า `f0_sd` ที่ SNR 5 dB ลดลงจาก `5.19` -> **`2.04 st`** และตัด jitter/shimmer ออก 8/10 คลิป |
 | **3. จับคำพูดขัดแย้ง (DECODE 100 คู่ — v2)** | Stage 1 (`thr=0.72` + clause splitting + Turn-0) Recall **96.0%** (`F1=0.7218`) -> Full 2-Stage **Acc = 97.0%, F1 = 0.9691** (`TP=47, FP=0, TN=50, FN=3`, Precision **100%**) | **แม่นระดับใช้งานจริง** — ลด False Negative จาก 10 เหลือ 3 เคส และยังคง Precision 100% (FP=0) |
-| **4. วิดีโอผสม 24 คลิป (`RLDD Test/` + `Werewolf` 20s)** | **Overall (`n=24`):** Mode A `50.0%` (`FP=1`), Mode B **`58.3% Acc / 0.375 F1 / 75.0% Prec`**, Mode C `54.2% Acc / 0.353 F1`<br>**RLDD Test (`n=12`):** Mode B **100% Prec (`FP=0`), 66.7% Acc**; Mode A `50.0%` (`FP=1`) | **ผลหลังแก้ audit 7 จุด + 5-fold CV (`thr=1.8`)** — `RLDD Test/` Mode A FP ลดเหลือ 1/6 และ Mode B คง Precision 100% |
+| **4. วิดีโอผสม 24 คลิป (`RLDD Test/` + `Werewolf` 20s)** | **Overall (`n=24`):** Mode A `45.8%` (`FP=1`), Mode B **`58.3% Acc / 0.375 F1 / 75.0% Prec`**, Mode C `54.2% Acc / 0.353 F1`<br>**RLDD Test (`n=12`):** Mode B **100% Prec (`FP=0`), 66.7% Acc**; Mode A `41.7%` (`FP=1`) | **ผลหลังแก้ audit 7 จุด + 5-fold CV (`thr=1.8`)** — `RLDD Test/` Mode A FP ลดเหลือ 1/6 และ Mode B คง Precision 100% |
 | **5. เกม Werewolf เต็มเกม 6 เกม (`n=26` ผู้เล่น)** | **Mode A (Physio):** Acc `50.0%`, F1 `0.381`<br>**Mode B (Blind Stage 2):** Acc `65.4%`, F1 `0.471`<br>**Mode C (Fusion):** **Recall `75.0%`, F1 `0.571`, Acc `65.4%`** | **Fusion ยกระดับ Recall จาก 50% -> 75%** เมื่อติดตามผู้เล่นตลอดทั้งเกมตั้งแต่ Turn 1 จนจบ |
 | **6. ความเร็วฮาร์ดแวร์ (Windows CPU)** | **RTF = 0.479** (`28.75 วินาที` ต่อวิดีโอ 1 นาที), Peak RAM **1,415.8 MB** | **เร็วกว่า Real-time ~2 เท่า** บน CPU ล้วน โดย Whisper `small.en` กินเวลา ~63% ของแต่ละคลิป |
 
@@ -188,10 +188,10 @@
 
 | Dataset Split | Mode | TP | FP | TN | FN | Precision | Recall | F1-Score | Accuracy |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Overall (`n=24`)** | Mode A (Physio) | 1 | 1 | 11 | 11 | 0.5000 | 0.0833 | 0.1429 | 0.5000 |
+| **Overall (`n=24`)** | Mode A (Physio) | 0 | 1 | 11 | 12 | 0.0000 | 0.0000 | 0.0000 | 0.4583 |
 | **Overall (`n=24`)** | **Mode B (Semantic)** | **3** | **1** | **11** | **9** | **0.7500** | **0.2500** | **0.3750** | **0.5833** |
 | **Overall (`n=24`)** | Mode C (Fusion) | 3 | 2 | 10 | 9 | 0.6000 | 0.2500 | 0.3529 | 0.5417 |
-| **`RLDD Test/` (`n=12`)** | Mode A (Physio) | 1 | 1 | 5 | 5 | 0.5000 | 0.1667 | 0.2500 | 0.5000 |
+| **`RLDD Test/` (`n=12`)** | Mode A (Physio) | 0 | 1 | 5 | 6 | 0.0000 | 0.0000 | 0.0000 | 0.4167 |
 | **`RLDD Test/` (`n=12`)** | **Mode B (Semantic)** | **2** | **0** | **6** | **4** | **1.0000** | **0.3333** | **0.5000** | **0.6667** |
 | **`RLDD Test/` (`n=12`)** | Mode C (Fusion) | 2 | 1 | 5 | 4 | 0.6667 | 0.3333 | 0.4444 | 0.5833 |
 | **`Werewolf` 20s (`n=12`)** | Mode A (Physio) | 0 | 0 | 6 | 6 | 0.0000 | 0.0000 | 0.0000 | 0.5000 |
@@ -230,7 +230,7 @@
 |---|---|---:|---|---|---|---|---:|
 | **DECODE (`dev.jsonl`)** | Stage 1 (`DeBERTa >= 0.72`) | 100 | `0.6300` `[0.5600, 0.7000]` | `0.7218` `[0.6769, 0.7656]` | `0.5783` `[0.5349, 0.6282]` | `0.9600` `[0.9000, 1.0000]` | `0.0060` |
 | **DECODE (`dev.jsonl`)** | **Full 2-Stage (Stage 1 + Blind Judge)** | 100 | **`0.9700`** `[0.9300, 1.0000]` | **`0.9691`** `[0.9247, 1.0000]` | **`1.0000`** `[1.0000, 1.0000]` | **`0.9400`** `[0.8600, 1.0000]` | **`1.32e-25`** |
-| **Mixed Wild (`n=24`)** | Mode A (Physio) | 24 | `0.5000` `[0.3750, 0.6250]` | `0.1429` `[0.0000, 0.4000]` | `0.5000` `[0.0000, 1.0000]` | `0.0833` `[0.0000, 0.2500]` | `0.5806` |
+| **Mixed Wild (`n=24`)** | Mode A (Physio) | 24 | `0.4583` `[0.3750, 0.5000]` | `0.0000` `[0.0000, 0.0000]` | `0.0000` `[0.0000, 0.0000]` | `0.0000` `[0.0000, 0.0000]` | `0.7294` |
 | **Mixed Wild (`n=24`)** | Mode B (Semantic) | 24 | `0.5833` `[0.4583, 0.7083]` | `0.3750` `[0.0000, 0.6667]` | `0.7500` `[0.0000, 1.0000]` | `0.2500` `[0.0000, 0.5000]` | `0.2706` |
 | **`RLDD Test/` (`n=12`)** | Mode B (Semantic) | 12 | `0.6667` `[0.5000, 0.8333]` | `0.5000` `[0.0000, 0.8000]` | `1.0000` `[0.0000, 1.0000]` | `0.3333` `[0.0000, 0.6667]` | `0.1938` |
 | **Werewolf 6 Games** | Mode C (Blind Stage-2 Fusion) | 26 | `0.6538` `[0.4615, 0.8462]` | `0.5714` `[0.3636, 0.7619]` | `0.4615` `[0.2941, 0.6667]` | `0.7500` `[0.3750, 1.0000]` | `0.0843` |
@@ -239,14 +239,14 @@
 | Evaluation | Mode | N | Confusion (`TP/FP/FN/TN`) | Accuracy [95% CI] | Balanced Acc [95% CI] | F1 [95% CI] | $p$-value (vs Majority) | Fisher Exact $p$ |
 |---|---|---:|---|---|---|---|---:|---:|
 | **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode A (Physio, `StratifiedGroupKFold(5)`) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `9 / 9 / 52 / 51` | `0.4959` `[0.4298, 0.5620]` | `0.4988` `[0.4328, 0.5646]` | `0.2278` `[0.1067, 0.3488]` | `0.6075` | `1.0000` |
-| **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode B (Symmetric Blind Semantic NLI+Evasion) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `3 / 5 / 58 / 55` | `0.4793` `[0.4380, 0.5207]` | `0.4829` `[0.4413, 0.5245]` | `0.0870` `[0.0000, 0.1892]` | `0.7377` | `0.4909` |
-| **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode C (Fusion) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `13 / 16 / 48 / 44` | `0.4711` `[0.3967, 0.5455]` | `0.4732` `[0.3986, 0.5478]` | `0.2889` `[0.1647, 0.4048]` | `0.7934` | `0.5287` |
+| **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode B (Symmetric Blind Semantic NLI+Evasion) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `5 / 5 / 56 / 55` | `0.4959` `[0.4463, 0.5455]` | `0.4993` `[0.4497, 0.5488]` | `0.1408` `[0.0303, 0.2532]` | `0.6075` | `1.0000` |
+| **All RLDD 5-Fold OOF CV (Speaker-Grouped)** | Mode C (Fusion) | **121** (`61 Pos / 60 Neg`, 32 speakers) | `15 / 16 / 46 / 44` | `0.4876` `[0.4132, 0.5620]` | `0.4896` `[0.4149, 0.5643]` | `0.3261` `[0.2000, 0.4444]` | `0.6753` | `0.8372` |
 | **Werewolf 24 Games** | Mode A (In-Game Physio Baseline, wild-video priors) | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `4 / 8 / 28 / 70` | `0.6727` `[0.6182, 0.7273]` | `0.5112` `[0.4487, 0.5801]` | `0.1818` `[0.0465, 0.3404]` | `0.8280` | `0.7428` |
 | **Werewolf 24 Games** | **Stage-1 Raw NLI Only (Unjudged Ablation — No Stage-2 Judge)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `29 / 78 / 3 / 0` | `0.2636` `[0.2273, 0.2909]` | `0.4531` `[0.3906, 0.5000]` | `0.4173` `[0.3704, 0.4507]` | `1.0000` | `0.0230` |
-| **Werewolf 24 Games** | **Mode B (Symmetric Stage-2 Verifier)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `8 / 15 / 24 / 63` | `0.6455` `[0.5727, 0.7182]` | `0.5288` `[0.4463, 0.6178]` | `0.2909` `[0.1404, 0.4408]` | `0.9401` | `0.6064` |
-| **Werewolf 24 Games** | **Mode C (2-Stage Fusion)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `8 / 15 / 24 / 63` | `0.6455` `[0.5727, 0.7182]` | `0.5288` `[0.4463, 0.6178]` | `0.2909` `[0.1404, 0.4408]` | `0.9401` | `0.6064` |
+| **Werewolf 24 Games** | **Mode B (Symmetric Stage-2 Verifier)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `8 / 17 / 24 / 61` | `0.6273` `[0.5455, 0.7000]` | `0.5160` `[0.4315, 0.6070]` | `0.2807` `[0.1356, 0.4308]` | `0.9749` | `0.8032` |
+| **Werewolf 24 Games** | **Mode C (2-Stage Fusion)** | **110** (`32 Evil / 78 Good`, maj `70.9%`) | `8 / 17 / 24 / 61` | `0.6273` `[0.5455, 0.7000]` | `0.5160` `[0.4315, 0.6070]` | `0.2807` `[0.1356, 0.4308]` | `0.9749` | `0.8032` |
 
-- **McNemar Exact Test (Werewolf 24 Games, $N=110$):** Mode B (Symmetric Stage-2 Verifier) vs Stage-1 Raw NLI Only (Unjudged Ablation): $\chi^2_{cc} = 20.0119$, exact $p = 4.97 \times 10^{-6}$ (ลด False Positive จาก `78 -> 15` และเพิ่ม Accuracy จาก `26.4% -> 64.6%`); Mode A vs Stage-1 Raw NLI Only: $\chi^2_{cc} = 20.3789$, exact $p = 4.27 \times 10^{-6}$.
+- **McNemar Exact Test (Werewolf 24 Games, $N=110$):** Mode B (Symmetric Stage-2 Verifier) vs Stage-1 Raw NLI Only (Unjudged Ablation): $\chi^2_{cc} = 18.5488$, exact $p = 1.13 \times 10^{-5}$ (ลด False Positive จาก `78 -> 17` และเพิ่ม Accuracy จาก `26.4% -> 62.7%`); Mode A vs Stage-1 Raw NLI Only: $\chi^2_{cc} = 20.3789$, exact $p = 4.27 \times 10^{-6}$.
 - **ข้อสรุปเชิงสถิติ:**
   - บนคลิปศาลสั้นเดี่ยวครบทั้ง 121 คลิป (`RLDD`, $N=121$), สัญญาณสรีรวิทยาอย่างเดียว (Out-of-Fold 5-Fold CV) ได้ `Acc = 49.59%`, `Balanced Acc = 49.88%` ($p_{\text{maj}} = 0.6075$, Fisher $p = 1.0000$) ไม่แตกต่างจากโอกาสสุ่มอย่างมีนัยสำคัญ ซึ่งยืนยันจุดยืนด้าน Non-Diagnostic Telemetry อย่างเป็นรูปธรรม
   - บนเกม Werewolf 24 เกม (`N=110`, ฐานเสียงข้างมาก Good = `70.91%`), `Mode A` ได้ `Acc = 61.82%` ซึ่งต่ำกว่าฐานเสียงข้างมาก (`p_maj = 0.9845`) และได้ **`Balanced Acc = 50.96%` (`95% CI [42.43%, 60.06%]`, Fisher $p = 0.8099$)** แสดงว่าสัญญาณกายภาพเดี่ยวๆ ในเกมที่มีเสียงคุยทับซ้อนยังไม่มีนัยสำคัญทางสถิติในการแยก Werewolf ออกจาก Villager ขณะที่ Stage-1 Raw NLI โดยไม่มี Stage-2 Judge ได้ `Balanced Acc = 45.31%` (`TN = 0`) ยืนยันว่า **ต้องมี Stage-2 Semantic Judge** เท่านั้นจึงจะยกระดับความแม่นยำได้ (ดังที่แสดงในผล Blind Stage-2 6 เกม: `Mode C Balanced/Acc = 65.38%`, `Recall = 75.0%`)

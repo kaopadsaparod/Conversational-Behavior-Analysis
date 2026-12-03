@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import collections
 import math
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
 from dce.baseline_store import BaselineStore, get_default_priors
-from dce.schemas import BaselineConfig, PriorParameter
+from dce.schemas import BaselineConfig
 
 
 # ============================================================================

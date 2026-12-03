@@ -9,7 +9,6 @@ Verifies:
 
 from __future__ import annotations
 
-import pytest
 
 from benchmarks.run_ablation import evaluate_loso
 from dce.reasoning.templates import (

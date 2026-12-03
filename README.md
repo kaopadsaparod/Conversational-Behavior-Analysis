@@ -73,8 +73,8 @@ Same-speaker raw utterance pairs with clause splitting, Turn-0 context, and `nli
 ### RLDD Full-Dataset Speaker-Grouped 5-Fold OOF CV (`N=121` videos, 32 speakers) & 24 Mixed Wild Videos
 Across **all 121 RLDD videos** (`61 Deceptive / 60 Truthful`) under strict speaker-grouped 5-fold out-of-fold CV (`StratifiedGroupKFold(n_splits=5)`):
 - `Mode A (Physio)`: `Acc = 0.4959 [0.4298, 0.5620]`, `BalAcc = 0.4988`, `F1 = 0.2278 [0.1067, 0.3488]`, `p_maj = 0.6075`
-- `Mode B (Symmetric Blind Semantic NLI+Evasion)`: `Acc = 0.4793 [0.4380, 0.5207]`, `BalAcc = 0.4829`, `FP = 5/60` (Specificity `91.7%`), `F1 = 0.0870 [0.0000, 0.1892]`, `p_maj = 0.7377`
-- `Mode C (Fusion)`: `Acc = 0.4711 [0.3967, 0.5455]`, `BalAcc = 0.4732`, `F1 = 0.2889 [0.1647, 0.4048]` (McNemar vs A: `p = 0.5488`)
+- `Mode B (Symmetric Blind Semantic NLI+Evasion)`: `Acc = 0.4959 [0.4463, 0.5455]`, `BalAcc = 0.4993`, `FP = 5/60` (Specificity `91.7%`), `Prec = 0.5000`, `F1 = 0.1408 [0.0303, 0.2532]`, `p_maj = 0.6075`
+- `Mode C (Fusion)`: `Acc = 0.4876 [0.4132, 0.5620]`, `BalAcc = 0.4896`, `F1 = 0.3261 [0.2000, 0.4444]` (McNemar vs A: `p = 1.0000`)
 
 This empirically confirms that isolated short-clip physiology and single-clip transcripts cannot reliably separate truthful stress from rehearsed deception. On the 24-clip held-out mixed split:
 
@@ -102,8 +102,8 @@ Evaluated chronologically from Turn 1 to end of game with per-player `BaselineSt
 | 6 Games (Blind Stage-2) | **Mode C (Neuro-Symbolic Fusion)** | 26 | **0.4615** | **0.7500** | **0.5714** `[0.3636, 0.7619]` | **0.6538** `[0.4615, 0.8462]` |
 | **24 Games (Expanded)** | **Mode A (In-Game Physio Baseline)** | **110** | 0.3333 | 0.1250 | 0.1818 `[0.0465, 0.3404]` | `0.6727` `[0.6182, 0.7273]` (BalAcc `0.5112`, vs maj `70.91%`: `p=0.8280`, Fisher `p=0.7428`) |
 | **24 Games (Expanded)** | **Stage-1 Raw NLI Only (Unjudged Ablation — No Stage-2 Judge)** | **110** | 0.2710 | 0.9062 | 0.4173 `[0.3704, 0.4507]` | `0.2636` `[0.2273, 0.2909]` (BalAcc `0.4531`, McNemar vs A: `p=4.27e-6`) |
-| **24 Games (Expanded)** | **Mode B (Symmetric Stage-2 Verifier)** | **110** | **0.3478** | 0.2500 | 0.2909 `[0.1404, 0.4408]` | `0.6455` `[0.5727, 0.7182]` (BalAcc **`0.5288`**, McNemar vs S1: **`p=4.97e-6`**) |
-| **24 Games (Expanded)** | **Mode C (2-Stage Fusion)** | **110** | **0.3478** | 0.2500 | 0.2909 `[0.1404, 0.4408]` | `0.6455` `[0.5727, 0.7182]` (BalAcc **`0.5288`**, McNemar vs A: `p=0.7111`) |
+| **24 Games (Expanded)** | **Mode B (Symmetric Stage-2 Verifier)** | **110** | **0.3200** | 0.2500 | 0.2807 `[0.1356, 0.4308]` | `0.6273` `[0.5455, 0.7000]` (BalAcc **`0.5160`**, McNemar vs S1: **`p=1.13e-5`**) |
+| **24 Games (Expanded)** | **Mode C (2-Stage Fusion)** | **110** | **0.3200** | 0.2500 | 0.2807 `[0.1356, 0.4308]` | `0.6273` `[0.5455, 0.7000]` (BalAcc **`0.5160`**, McNemar vs A: `p=0.4583`) |
 
 ## Repository Layout
 

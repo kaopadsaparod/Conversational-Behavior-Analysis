@@ -7,7 +7,7 @@ Enforces psychological caveats and strictly suppresses stress warnings for calm 
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Sequence
 
 from dce.schemas import DirectionLabel
 

@@ -163,7 +163,7 @@ def test_firewall_prompt_inspection_step_a_and_step_b() -> None:
         assert term not in prompt_step_a_2.lower()
 
     # Verify consistency
-    res_b = ledger.verify_consistency(claims2[0])
+    ledger.verify_consistency(claims2[0])
     assert len(captured_prompts) == 3
     prompt_step_b = captured_prompts[2]
 

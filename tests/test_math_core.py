@@ -13,7 +13,6 @@ All expected numerical outputs are hand-derived from first principles equations:
 from __future__ import annotations
 
 import math
-from typing import Dict, List
 
 import numpy as np
 import pytest
@@ -27,7 +26,7 @@ from dce.math_core import (
     weighted_mad,
     weighted_median,
 )
-from dce.schemas import DirectionLabel, PriorParameter
+from dce.schemas import DirectionLabel
 
 
 # ============================================================================

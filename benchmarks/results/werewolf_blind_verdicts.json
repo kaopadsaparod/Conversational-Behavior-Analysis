@@ -29,8 +29,8 @@
     "players": [
       {
         "player": "Justin",
-        "mode_b_deceptive": false,
-        "rationale": "Consistent claims / accounted swaps."
+        "mode_b_deceptive": true,
+        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.996)"
       },
       {
         "player": "Julie",
@@ -334,8 +334,8 @@
       },
       {
         "player": "Caitlynn",
-        "mode_b_deceptive": false,
-        "rationale": "Consistent claims / accounted swaps."
+        "mode_b_deceptive": true,
+        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.997)"
       },
       {
         "player": "Paul",
@@ -500,7 +500,7 @@
       {
         "player": "James",
         "mode_b_deceptive": true,
-        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.973)"
+        "rationale": "Symmetric declarative self-contradiction (sym_NLI=0.972)"
       },
       {
         "player": "Mitchell",

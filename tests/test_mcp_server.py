@@ -9,7 +9,6 @@ import sys
 import time
 import wave
 from pathlib import Path
-from typing import Any, Dict, List
 
 import numpy as np
 import pytest

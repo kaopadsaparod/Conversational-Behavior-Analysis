@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import wave
 from pathlib import Path
-from typing import List
 
 import numpy as np
 import pytest

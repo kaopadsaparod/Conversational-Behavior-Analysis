@@ -331,9 +331,12 @@ def extract_vision_frame(
             quality_flag="empty_frame",
         )
 
-    # LAZY IMPORT of mediapipe and cv2
+    # LAZY IMPORT of mediapipe and cv2 availability check
     try:
-        import cv2
+        import importlib.util
+
+        if importlib.util.find_spec("cv2") is None:
+            raise ImportError("cv2 not installed")
         import mediapipe as mp
     except ImportError:
         logger.warning("mediapipe or opencv not installed; visual extraction unavailable.")

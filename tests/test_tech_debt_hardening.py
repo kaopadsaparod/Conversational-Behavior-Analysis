@@ -205,10 +205,6 @@ def test_praat_prosody_octave_jump_filtering() -> None:
     f0_vals[30] = 300.0
     f0_vals[90] = 300.0
 
-    class _FakePitch:
-        def selected_array(self):
-            pass
-
     fake_pitch = SimpleNamespace(selected_array={"frequency": f0_vals})
     fake_sound = SimpleNamespace(
         to_pitch=lambda **kw: fake_pitch,
@@ -263,19 +259,33 @@ def test_nli_declarative_content_overlap_and_symmetric_contradiction() -> None:
     """Verify NLIPreFilter filters questions/self-repairs, checks content overlap, and enforces symmetry."""
     from dce.reasoning.claims_ledger import NLIPreFilter
 
-    # 1. Declarative filtering (questions, short turns, self-corrections rejected)
+    # 1. Declarative filtering (questions, short turns, self-corrections rejected;
+    #    subordinate clauses and polite testimony preserved)
     assert NLIPreFilter.is_declarative_statement("I went to the hotel alone yesterday.")
+    assert NLIPreFilter.is_declarative_statement("When I arrived at the hotel, nobody was there.")
+    assert NLIPreFilter.is_declarative_statement("What happened was I stayed home all night.")
+    assert NLIPreFilter.is_declarative_statement("I am sorry that happened, I never owned a gun.")
     assert not NLIPreFilter.is_declarative_statement("")
     assert not NLIPreFilter.is_declarative_statement("Short turn.")
     assert not NLIPreFilter.is_declarative_statement("Did you go to the hotel alone?")
+    assert not NLIPreFilter.is_declarative_statement("Did you go to the hotel alone")
     assert not NLIPreFilter.is_declarative_statement("Where were you at nine o'clock")
     assert not NLIPreFilter.is_declarative_statement("No, excuse me, basketball from seventh to tenth.")
+    assert not NLIPreFilter.is_declarative_statement("Sorry, I meant Tuesday not Monday morning.")
 
-    # 2. Content-token overlap ignores stopwords and matches shared topical words
+    # 2. Content-token overlap ignores stopwords and matches shared topical words (English + Unicode/Thai)
     assert NLIPreFilter.content_overlap_count("I was at the hotel.", "I never visited the hotel.") >= 1
     assert NLIPreFilter.content_overlap_count("I think it is fine.", "Yes, I really know that.") == 0
+    assert (
+        NLIPreFilter.content_overlap_count(
+            "เมื่อวานผมไม่ได้ไปที่โรงแรมเลยครับ",
+            "เมื่อวานผมไปที่โรงแรมตอนสามทุ่ม",
+        )
+        >= 1
+    )
 
     # 3. Symmetric contradiction rejects asymmetric hallucinations and entailment-contaminated pairs
+    #    in a single combined batch forward pass
     asymmetric_scores = {
         ("A", "B"): (0.98, 0.01),
         ("B", "A"): (0.12, 0.05),
@@ -285,15 +295,22 @@ def test_nli_declarative_content_overlap_and_symmetric_contradiction() -> None:
         ("F", "E"): (0.95, 0.01),
     }
 
+    batch_calls = 0
+
+    def _fake_batch(pairs, batch_size=64):
+        nonlocal batch_calls
+        batch_calls += 1
+        return [asymmetric_scores[p] for p in pairs]
+
     nli = NLIPreFilter(use_hf_model=False)
-    nli.predict_scores_batch = lambda pairs, batch_size=64: [  # type: ignore[method-assign]
-        asymmetric_scores[p] for p in pairs
-    ]
+    nli.predict_scores_batch = _fake_batch  # type: ignore[method-assign]
 
     import pytest
 
     assert nli.predict_symmetric_contradiction_batch([]) == []
+    assert batch_calls == 0
     out = nli.predict_symmetric_contradiction_batch([("A", "B"), ("C", "D"), ("E", "F")])
+    assert batch_calls == 1
     assert out[0] == pytest.approx(0.12)
     assert out[1] == pytest.approx(0.94)
     assert out[2] == pytest.approx(0.0)

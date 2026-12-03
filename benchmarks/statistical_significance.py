@@ -15,11 +15,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 import numpy as np
 from scipy.stats import binomtest, fisher_exact
@@ -196,8 +195,25 @@ def mcnemar_test(
     }
 
 
-def evaluate_rldd_all_121_5fold_oof(n_boot: int = 10000) -> Dict[str, Any]:
-    """Run strict out-of-fold 5-fold CV physiological evaluation across all 121 RLDD videos."""
+def evaluate_rldd_all_121_5fold_oof(
+    n_boot: int = 10000,
+    use_cached: bool = False,
+) -> Dict[str, Any]:
+    """Run or load out-of-fold 5-fold CV physiological evaluation across all 121 RLDD videos."""
+    cached_path = RESULTS_DIR / "rldd_121_oof_scores.json"
+    if use_cached and cached_path.is_file():
+        cached = json.loads(cached_path.read_text(encoding="utf-8"))
+        if isinstance(cached.get("mode_a_phys"), dict):
+            stats = dict(cached["mode_a_phys"])
+            stats["fold_thresholds"] = [
+                fd.get("tuned_thr_a") for fd in cached.get("fold_details", [])
+            ]
+            stats["cv_protocol"] = cached.get(
+                "cv_protocol", "StratifiedGroupKFold(n_splits=5, group=speaker_identity)"
+            )
+            stats["n_speakers"] = cached.get("n_speakers")
+            return stats
+
     from dce.schemas import FEATURE_GROUPS
     from benchmarks.recalibrate_and_cv import (
         WILD_PRIORS_PATH,
@@ -265,17 +281,29 @@ def evaluate_werewolf_expanded(
     use_cached: bool = False,
 ) -> Dict[str, Any]:
     """Run longitudinal Werewolf-Among-Us evaluation across >= 20 complete games (N >= 100)."""
-    from benchmarks.run_werewolf_full_games import OUT_PATH, evaluate_full_games
+    from benchmarks.run_werewolf_full_games import (
+        OUT_PATH,
+        evaluate_full_games,
+        export_blind_games,
+        run_blind_stage2_werewolf,
+        score_blind_verdicts,
+    )
+
+    def _run_full_stage2() -> Dict[str, Any]:
+        evaluate_full_games(n_games=n_games)
+        export_blind_games(n_games=n_games)
+        run_blind_stage2_werewolf()
+        return score_blind_verdicts()
 
     if use_cached and OUT_PATH.is_file():
         res = json.loads(OUT_PATH.read_text(encoding="utf-8"))
         if int(res.get("n_games", 0)) >= n_games and res.get("players"):
             players = res["players"]
         else:
-            res = evaluate_full_games(n_games=n_games)
+            res = _run_full_stage2()
             players = res["players"]
     else:
-        res = evaluate_full_games(n_games=n_games)
+        res = _run_full_stage2()
         players = res["players"]
 
     y_true = [bool(p["is_deceptive"]) for p in players]
@@ -298,6 +326,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Compute bootstrap 95% CIs, p-values, and full-power evaluations.")
     parser.add_argument("--n-boot", type=int, default=10000)
     parser.add_argument("--skip-rldd-121", action="store_true")
+    parser.add_argument("--use-cached-rldd", action="store_true")
     parser.add_argument("--werewolf-games", type=int, default=24)
     parser.add_argument("--use-cached-werewolf", action="store_true")
     args = parser.parse_args()
@@ -307,7 +336,10 @@ def main() -> None:
 
     if not args.skip_rldd_121:
         print("Running 5-fold OOF physiological CV across all 121 RLDD videos...", flush=True)
-        report["rldd_121_5fold_oof_phys"] = evaluate_rldd_all_121_5fold_oof(n_boot=args.n_boot)
+        report["rldd_121_5fold_oof_phys"] = evaluate_rldd_all_121_5fold_oof(
+            n_boot=args.n_boot,
+            use_cached=args.use_cached_rldd,
+        )
 
     print(f"Running longitudinal Werewolf evaluation across {args.werewolf_games} games...", flush=True)
     report["werewolf_expanded"] = evaluate_werewolf_expanded(

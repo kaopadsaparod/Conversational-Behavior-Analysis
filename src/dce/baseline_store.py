@@ -583,7 +583,7 @@ class BaselineStore:
                 scores[feat] = fs
 
         # 2. Gated update using unattenuated z-scores (prevent noisy mics from corrupting baseline)
-        for feat, score in scores.items():
+        for feat in scores:
             if feat in ("jitter_local_pct", "shimmer_local_pct") and noise_reliability < 0.5:
                 continue
             val, qflag = extracted_map[feat]
